@@ -334,6 +334,20 @@ const isPending=m=>m.status==="upcoming"&&Date.now()>=melbToMs(m.date,m.time)+GA
 const isUpcoming=m=>m.status==="upcoming"&&!isPending(m);
 const nextMatch=()=>ourMatches().find(isUpcoming);
 const ladderRow=t=>GD.ladder.find(r=>r.team===t);
+// ---- provisional result from our GameChanger CSV ----
+// GameDay can take hours (or days) to post a score. Once a game's GameChanger CSV is in, the score is read
+// from it (our runs = batting R, their runs = pitching R) and the game counts as played, marked m.provisional.
+// This only fills games GameDay still lists as "upcoming": the moment GameDay posts its own score the game
+// is "final" there, this skips it, and GameDay's score (which can differ by a run or two) is what shows.
+function applyProvisionalResults(){
+  (STATS.games||[]).forEach(g=>{
+    const m=GD.matches.find(x=>isUs(x)&&x.round===g.game);
+    const us=g.totals&&g.totals.batting&&g.totals.batting.R, them=g.totals&&g.totals.pitching&&g.totals.pitching.R;
+    if(!m||m.status!=="upcoming"||us==null||them==null)return;
+    const home=m.home===US();
+    m.home_score=home?us:them; m.away_score=home?them:us; m.status="final"; m.provisional=true;
+  });
+}
 const battingPlayers=()=>STATS.season.players.filter(p=>(p.batting.PA||0)>0);
 const pitchers=()=>STATS.season.players.filter(p=>(p.pitching.BF||0)>0);
 const gameLabel=g=>{
@@ -393,7 +407,7 @@ VIEWS.overview=()=>{
       </div></section>`;
   }else nextHtml=`<section class="panel next"><h3>Season complete</h3><p class="muted">No upcoming games on GameDay.</p></section>`;
   const lastRes=last?(()=>{const x=ourResult(last);return `<div class="num" style="font:700 34px/1 var(--font-head)"><span style="color:${x.res==="W"?"var(--good)":"var(--red-ink)"}">${x.res}</span> ${x.us}–${x.them}</div>
-     <p class="muted" style="margin:6px 0 0">${x.home?"vs":"at"} ${esc(x.opp)} · ${dLabel(last.date)}</p>
+     <p class="muted" style="margin:6px 0 0">${x.home?"vs":"at"} ${esc(x.opp)} · ${dLabel(last.date)}${last.provisional?" · score from GameChanger, not yet on GameDay":""}</p>
      ${(g=>g?`<div class="figs five" style="margin-top:16px">
       <div class="fig" aria-hidden="true" style="visibility:hidden"><b class="num">–</b><span>&nbsp;</span></div>
       <div class="fig"><b class="num">${fmt("AVG",g.totals.batting.AVG)}</b><span>team AVG</span></div>
@@ -574,7 +588,7 @@ function comingUpHtml(){
     else if(m.status==="no_result"&&daysUntil(m.date)<0){cls="";res=(m.note||"Not scored").replace(/^Washed Out$/,"Washed out")}
     else if(isPending(m)){cls="";res="Result pending"}
     else res=daysUntil(m.date)===0?"Today":`in ${daysUntil(m.date)}d`;
-    const sub=[esc(home?"Home":"Away"),venueHtml(m.venue),esc(m.time),(!played(m)&&!isPending(m)&&lr&&lr.p?esc(`${ord(lr.pos)}, ${lr.w}–${lr.l}`):null)].filter(Boolean);
+    const sub=[esc(home?"Home":"Away"),venueHtml(m.venue),esc(m.time),(m.provisional?"score from GameChanger":null),(!played(m)&&!isPending(m)&&lr&&lr.p?esc(`${ord(lr.pos)}, ${lr.w}–${lr.l}`):null)].filter(Boolean);
     return `<div class="fx ${cls} ${n&&m===n?"is-next":""}"><div class="d num">${dLabel(m.date).split(" ").slice(1).join(" ")}<small>R${m.round}</small></div>
       <div class="opp">${home?"vs":"at"} ${esc(opp)}<small>${sub.join(" · ")}</small></div><div class="res num">${res}</div></div>`;
   };
@@ -593,6 +607,7 @@ function matchHtml(m){
   if(m.forfeit_winner)info+=` · Forfeit, win to ${esc(m.forfeit_winner)}`;
   else if(m.status==="no_result")info+=` · ${esc((m.note||"Not scored").replace(/^Washed Out$/,"Washed out"))}`;
   else if(isPending(m))info+=" · Result pending";
+  else if(m.provisional)info+=" · Score from GameChanger, not yet on GameDay";
   const cls=t=>t===US()?"us mark":"";
   return `<div class="match"><div class="h ${cls(m.home)}">${esc(m.home)}</div><div class="s num">${sc}</div><div class="a ${cls(m.away)}">${esc(m.away)}</div><div class="mi">${info}</div></div>`;
 }
@@ -661,6 +676,7 @@ async function boot(){
     return;
   }
   try{VEN=(await fetch("data/venues.json",{cache:"no-cache"}).then(r=>r.json())).venues||{}}catch(_){}
+  applyProvisionalResults();
   const r=record();
   $("#subtitle").textContent=`${CFG.competition} · ${CFG.season}`;
   $("#record b").textContent=r.d?`${r.w}–${r.l}–${r.d}`:`${r.w}–${r.l}`; $("#record span").textContent=r.d?"W–L–D":"W–L"; $("#record").hidden=false;
