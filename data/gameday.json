@@ -1,7 +1,7 @@
 {
  "competition": "Regional North East",
  "season": "2026/2027 Summer",
- "uploaded": "Sun 29-Nov-2026 12:56:06",
+ "uploaded": "Sun 29-Nov-2026 22:18:23",
  "source": "GameDay",
  "matches": [
   {
@@ -402,10 +402,10 @@
    "time": "4:00 PM",
    "home": "Diamond Creek S5",
    "away": "Greensborough",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 4,
+   "away_score": 15,
    "venue": "Campbell Street Reserve",
-   "status": "upcoming",
+   "status": "final",
    "round": 9
   },
   {
@@ -809,12 +809,12 @@
   {
    "pos": 1,
    "team": "Greensborough",
-   "p": 7,
-   "w": 7,
+   "p": 8,
+   "w": 8,
    "l": 0,
    "d": 0,
-   "for": 82,
-   "against": 11,
+   "for": 97,
+   "against": 15,
    "pct": "100.00"
   },
   {
@@ -897,13 +897,13 @@
   {
    "pos": 9,
    "team": "Diamond Creek S5",
-   "p": 6,
+   "p": 7,
    "w": 0,
-   "l": 5,
+   "l": 6,
    "d": 1,
-   "for": 27,
-   "against": 80,
-   "pct": "8.33"
+   "for": 31,
+   "against": 95,
+   "pct": "7.14"
   }
  ]
 }
