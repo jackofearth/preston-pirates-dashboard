@@ -134,7 +134,7 @@ def main():
             m = next((x for x in gd["matches"] if x["round"] == g["game"]
                       and "Preston" in (x["home"], x["away"]) and x["status"] == "final"), None)
             if not m:
-                warnings.append(f"Game {g['game']}: no final GameDay score found for round {g['game']}")
+                warnings.append(f"Game {g['game']}: no final GameDay score yet for round {g['game']} (the dashboard shows the GameChanger score until GameDay posts one)")
                 continue
             home = m["home"] == "Preston"
             us, them = (m["home_score"], m["away_score"]) if home else (m["away_score"], m["home_score"])
