@@ -1,7 +1,7 @@
 {
  "competition": "Regional North East",
  "season": "2026/2027 Summer",
- "uploaded": "Sun 29-Nov-2026 22:18:23",
+ "uploaded": "Mon 30-Nov-2026 09:19:32",
  "source": "GameDay",
  "matches": [
   {
@@ -391,10 +391,10 @@
    "time": "1:30 PM",
    "home": "Preston",
    "away": "Waverley Black",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 10,
+   "away_score": 9,
    "venue": "Ganbu Djila Sports Park",
-   "status": "upcoming",
+   "status": "final",
    "round": 9
   },
   {
@@ -820,13 +820,13 @@
   {
    "pos": 2,
    "team": "Preston",
-   "p": 7,
-   "w": 5,
+   "p": 8,
+   "w": 6,
    "l": 2,
    "d": 0,
-   "for": 76,
-   "against": 49,
-   "pct": "71.43"
+   "for": 86,
+   "against": 58,
+   "pct": "75.00"
   },
   {
    "pos": 3,
@@ -842,13 +842,13 @@
   {
    "pos": 4,
    "team": "Waverley Black",
-   "p": 6,
+   "p": 7,
    "w": 4,
-   "l": 2,
+   "l": 3,
    "d": 0,
-   "for": 62,
-   "against": 52,
-   "pct": "66.67"
+   "for": 71,
+   "against": 62,
+   "pct": "57.14"
   },
   {
    "pos": 5,
