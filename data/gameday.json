@@ -1,7 +1,7 @@
 {
  "competition": "Regional North East",
  "season": "2026/2027 Summer",
- "uploaded": "Sat 28-Nov-2026 20:18:08",
+ "uploaded": "Sun 29-Nov-2026 12:56:06",
  "source": "GameDay",
  "matches": [
   {
@@ -367,10 +367,11 @@
    "time": "1:30 PM",
    "home": "Diamond Creek",
    "away": "South East Warriors",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 0,
+   "away_score": 0,
    "venue": "Campbell Street Reserve",
-   "status": "upcoming",
+   "status": "no_result",
+   "note": "Washed Out",
    "round": 9
   },
   {
@@ -378,10 +379,11 @@
    "time": "1:30 PM",
    "home": "Malvern Blue",
    "away": "Malvern Red",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 0,
+   "away_score": 0,
    "venue": "Wadsworth Field",
-   "status": "upcoming",
+   "status": "no_result",
+   "note": "Washed Out",
    "round": 9
   },
   {
