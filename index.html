@@ -366,6 +366,20 @@ function applyProvisionalResults(){
 // last complete round (data/config.json ladder_hold) instead of GameDay's live one, with a watermark.
 // It lifts by itself once every match in the next round is final or washed out AND none of our scores is being
 // overridden (GameDay agrees with GameChanger). Remove ladder_hold from config.json to lift it by hand.
+function ladderStale(){
+  // From 2pm Sunday (Melbourne) of a round's weekend until GameDay has every match of that round final / no result.
+  const mel=new Date(new Date().toLocaleString("en-US",{timeZone:"Australia/Melbourne"}));
+  const pad=n=>String(n).padStart(2,"0");
+  const nowKey=`${mel.getFullYear()}-${pad(mel.getMonth()+1)}-${pad(mel.getDate())}T${pad(mel.getHours())}:${pad(mel.getMinutes())}`;
+  const rounds=[...new Set(GD.matches.map(m=>m.round))];
+  return rounds.some(r=>{
+    const ms=GD.matches.filter(m=>m.round===r&&m.date);
+    if(!ms.length)return false;
+    const sun=ms.map(m=>m.date).filter(d=>new Date(d+"T12:00:00Z").getUTCDay()===0).sort().pop();
+    if(!sun||nowKey<sun+"T14:00")return false;
+    return ms.some(m=>m.status==="upcoming");
+  });
+}
 async function applyLadderHold(){
   const h=CFG.ladder_hold; if(!h||!h.file)return;
   const next=GD.matches.filter(m=>m.round===h.through_round+1);
@@ -659,8 +673,8 @@ function resultsHtml(){
 }
 VIEWS.ladder=()=>`<h2>Ladder</h2>
   <div class="ladderwrap"><div class="tablewrap ladder" style="max-height:none"><table><thead><tr><th style="cursor:default">Team</th>${["P","W","L","D","For","Agst","% Won"].map(h=>`<th style="cursor:default">${h}</th>`).join("")}</tr></thead>
-  <tbody>${GD.ladder.map(r=>`<tr class="${r.team===US()?"us":""}"><td><span class="muted num" style="display:inline-block;width:26px">${r.pos}</span>${esc(r.team)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.d}</td><td class="num">${r.for}</td><td class="num">${r.against}</td><td class="num">${r.pct}</td></tr>`).join("")}</tbody></table></div>${GD.ladderHeld?`<div class="wm" aria-hidden="true">Up to round ${GD.ladderHeld}</div>`:""}</div>
-  ${GD.ladderHeld?`<p class="muted small" style="margin:10px 0 0">Ladder as it stood after round ${GD.ladderHeld}. It will update once GameDay has all of round ${GD.ladderHeld+1}'s results in and right.</p>`:""}
+  <tbody>${GD.ladder.map(r=>`<tr class="${r.team===US()?"us":""}"><td><span class="muted num" style="display:inline-block;width:26px">${r.pos}</span>${esc(r.team)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.d}</td><td class="num">${r.for}</td><td class="num">${r.against}</td><td class="num">${r.pct}</td></tr>`).join("")}</tbody></table></div>${GD.ladderHeld||ladderStale()?`<div class="wm" aria-hidden="true">Not up to date</div>`:""}</div>
+  ${GD.ladderHeld?`<p class="muted small" style="margin:10px 0 0">Ladder as it stood after round ${GD.ladderHeld}. It will update once GameDay has all of round ${GD.ladderHeld+1}'s results in and right.</p>`:ladderStale()?`<p class="muted small" style="margin:10px 0 0">Some of this round's results aren't on GameDay yet, so the ladder isn't final.</p>`:""}
   ${ourMatches().filter(m=>m.overridden).map(m=>{const x=ourResult(m);return `<p class="muted small" style="margin:10px 0 0">GameDay has this game differently. For R${m.round} v ${esc(x.opp)} GameDay has ${m.gd_us}–${m.gd_them} to Preston; this site uses ${x.us}–${x.them} from GameChanger.</p>`}).join("")}
   <h2 style="margin-top:28px">Results and fixtures</h2><div id="res">${resultsHtml()}</div>
   <h2 style="margin-top:28px">Our games coming up</h2><section class="panel upcoming" style="margin-top:10px"><div id="upc">${comingUpHtml()}</div></section>`;
