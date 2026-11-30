@@ -362,10 +362,10 @@ function applyProvisionalResults(){
 }
 // short label for a score that did not come from GameDay
 // ---- ladder hold ----
-// While GameDay's results for a round are not all in and right, the ladder shows its saved copy from after the
-// last complete round (data/config.json ladder_hold) instead of GameDay's live one, with a watermark.
-// It lifts by itself once every match in the next round is final or washed out AND none of our scores is being
-// overridden (GameDay agrees with GameChanger). Remove ladder_hold from config.json to lift it by hand.
+// When GameDay and GameChanger disagree on the result of one of our games (or the round is listed in
+// gamechanger_score_rounds), GameDay's live ladder is wrong, so the ladder shows GameDay's saved ladder from the last
+// complete round before it (data/ladder_snapshots.json, written by scripts/snapshot_ladder.py), with a watermark.
+// It lifts by itself once GameDay agrees. No earlier snapshot means no hold.
 function ladderStale(){
   // From 2pm Sunday (Melbourne) of a round's weekend until GameDay has every match of that round final / no result.
   const mel=new Date(new Date().toLocaleString("en-US",{timeZone:"Australia/Melbourne"}));
@@ -381,13 +381,22 @@ function ladderStale(){
   });
 }
 async function applyLadderHold(){
-  const h=CFG.ladder_hold; if(!h||!h.file)return;
-  const next=GD.matches.filter(m=>m.round===h.through_round+1);
-  const settled=next.length&&next.every(m=>m.status==="final"||m.status==="no_result");
-  if(settled&&!ourMatches().some(m=>m.overridden))return;
+  const bad=(STATS.games||[]).filter(g=>{
+    const m=GD.matches.find(x=>isUs(x)&&x.round===g.game); if(!m||m.provisional||m.status!=="final")return false;
+    if(m.overridden)return true;
+    const us=g.totals&&g.totals.batting&&g.totals.batting.R, them=g.totals&&g.totals.pitching&&g.totals.pitching.R; if(us==null||them==null)return false;
+    const home=m.home===US(), gu=home?m.home_score:m.away_score, gt=home?m.away_score:m.home_score;
+    return Math.sign(gu-gt)!==Math.sign(us-them);
+  }).map(g=>g.game);
+  if(!bad.length)return;
   try{
-    const snap=await fetch(h.file,{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()});
-    if(snap.ladder&&snap.ladder.length){GD.ladder=snap.ladder;GD.ladderHeld=h.through_round}
+    const snaps=(await fetch("data/ladder_snapshots.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()})).rounds||{};
+    const keys=Object.keys(snaps).map(Number), first=Math.min(...keys);
+    const live=bad.filter(n=>n>first);   // disputes older than every snapshot can't be held at
+    if(!live.length)return;
+    const r=Math.min(...live);
+    const k=keys.filter(n=>n<r).sort((x,y)=>y-x)[0];
+    if(k&&snaps[k].ladder&&snaps[k].ladder.length){GD.ladder=snaps[k].ladder;GD.ladderHeld=k}
   }catch(_){}
 }
 const gcNote=m=>m.overridden?`score from GameChanger (GameDay has ${m.gd_us}–${m.gd_them})`:m.provisional?"score from GameChanger, not yet on GameDay":"";
