@@ -2,5 +2,8 @@
  "team": "Preston",
  "teamLong": "Preston Pirates",
  "competition": "Regional North East",
- "season": "2026/27"
+ "season": "2026/27",
+ "gamechanger_score_rounds": [
+  9
+ ]
 }
