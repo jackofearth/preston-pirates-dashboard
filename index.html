@@ -334,20 +334,32 @@ const isPending=m=>m.status==="upcoming"&&Date.now()>=melbToMs(m.date,m.time)+GA
 const isUpcoming=m=>m.status==="upcoming"&&!isPending(m);
 const nextMatch=()=>ourMatches().find(isUpcoming);
 const ladderRow=t=>GD.ladder.find(r=>r.team===t);
-// ---- provisional result from our GameChanger CSV ----
+// ---- result from our GameChanger CSV ----
 // GameDay can take hours (or days) to post a score. Once a game's GameChanger CSV is in, the score is read
 // from it (our runs = batting R, their runs = pitching R) and the game counts as played, marked m.provisional.
-// This only fills games GameDay still lists as "upcoming": the moment GameDay posts its own score the game
-// is "final" there, this skips it, and GameDay's score (which can differ by a run or two) is what shows.
+// This only fills games GameDay still lists as "upcoming": the moment GameDay posts its own score that score
+// is used instead (it can differ by a run or two).
+// Override: if GameDay's score is WRONG for a game, list its round in data/config.json "gamechanger_score_rounds".
+// Then the GameChanger score is used even though GameDay has one (m.overridden, with GameDay's figures kept in
+// m.gd_us / m.gd_them). If GameDay is later corrected to match, nothing is flagged.
 function applyProvisionalResults(){
+  const force=CFG.gamechanger_score_rounds||[];
   (STATS.games||[]).forEach(g=>{
     const m=GD.matches.find(x=>isUs(x)&&x.round===g.game);
     const us=g.totals&&g.totals.batting&&g.totals.batting.R, them=g.totals&&g.totals.pitching&&g.totals.pitching.R;
-    if(!m||m.status!=="upcoming"||us==null||them==null)return;
-    const home=m.home===US();
-    m.home_score=home?us:them; m.away_score=home?them:us; m.status="final"; m.provisional=true;
+    if(!m||us==null||them==null)return;
+    const forced=force.includes(g.game)&&m.status==="final";
+    if(m.status!=="upcoming"&&!forced)return;
+    const home=m.home===US(), h=home?us:them, a=home?them:us;
+    if(forced){
+      if(m.home_score===h&&m.away_score===a)return;   // GameDay now agrees: nothing to override
+      m.gd_us=home?m.home_score:m.away_score; m.gd_them=home?m.away_score:m.home_score; m.overridden=true;
+    }else m.provisional=true;
+    m.home_score=h; m.away_score=a; m.status="final";
   });
 }
+// short label for a score that did not come from GameDay
+const gcNote=m=>m.overridden?`score from GameChanger (GameDay has ${m.gd_us}–${m.gd_them})`:m.provisional?"score from GameChanger, not yet on GameDay":"";
 const battingPlayers=()=>STATS.season.players.filter(p=>(p.batting.PA||0)>0);
 const pitchers=()=>STATS.season.players.filter(p=>(p.pitching.BF||0)>0);
 const gameLabel=g=>{
@@ -407,7 +419,7 @@ VIEWS.overview=()=>{
       </div></section>`;
   }else nextHtml=`<section class="panel next"><h3>Season complete</h3><p class="muted">No upcoming games on GameDay.</p></section>`;
   const lastRes=last?(()=>{const x=ourResult(last);return `<div class="num" style="font:700 34px/1 var(--font-head)"><span style="color:${x.res==="W"?"var(--good)":"var(--red-ink)"}">${x.res}</span> ${x.us}–${x.them}</div>
-     <p class="muted" style="margin:6px 0 0">${x.home?"vs":"at"} ${esc(x.opp)} · ${dLabel(last.date)}${last.provisional?" · score from GameChanger, not yet on GameDay":""}</p>
+     <p class="muted" style="margin:6px 0 0">${x.home?"vs":"at"} ${esc(x.opp)} · ${dLabel(last.date)}${gcNote(last)?" · "+gcNote(last):""}</p>
      ${(g=>g?`<div class="figs five" style="margin-top:16px">
       <div class="fig" aria-hidden="true" style="visibility:hidden"><b class="num">–</b><span>&nbsp;</span></div>
       <div class="fig"><b class="num">${fmt("AVG",g.totals.batting.AVG)}</b><span>team AVG</span></div>
@@ -588,7 +600,7 @@ function comingUpHtml(){
     else if(m.status==="no_result"&&daysUntil(m.date)<0){cls="";res=(m.note||"Not scored").replace(/^Washed Out$/,"Washed out")}
     else if(isPending(m)){cls="";res="Result pending"}
     else res=daysUntil(m.date)===0?"Today":`in ${daysUntil(m.date)}d`;
-    const sub=[esc(home?"Home":"Away"),venueHtml(m.venue),esc(m.time),(m.provisional?"score from GameChanger":null),(!played(m)&&!isPending(m)&&lr&&lr.p?esc(`${ord(lr.pos)}, ${lr.w}–${lr.l}`):null)].filter(Boolean);
+    const sub=[esc(home?"Home":"Away"),venueHtml(m.venue),esc(m.time),(gcNote(m)||null),(!played(m)&&!isPending(m)&&lr&&lr.p?esc(`${ord(lr.pos)}, ${lr.w}–${lr.l}`):null)].filter(Boolean);
     return `<div class="fx ${cls} ${n&&m===n?"is-next":""}"><div class="d num">${dLabel(m.date).split(" ").slice(1).join(" ")}<small>R${m.round}</small></div>
       <div class="opp">${home?"vs":"at"} ${esc(opp)}<small>${sub.join(" · ")}</small></div><div class="res num">${res}</div></div>`;
   };
@@ -607,7 +619,7 @@ function matchHtml(m){
   if(m.forfeit_winner)info+=` · Forfeit, win to ${esc(m.forfeit_winner)}`;
   else if(m.status==="no_result")info+=` · ${esc((m.note||"Not scored").replace(/^Washed Out$/,"Washed out"))}`;
   else if(isPending(m))info+=" · Result pending";
-  else if(m.provisional)info+=" · Score from GameChanger, not yet on GameDay";
+  else if(gcNote(m))info+=" · "+esc(gcNote(m)).replace(/^s/,"S");
   const cls=t=>t===US()?"us mark":"";
   return `<div class="match"><div class="h ${cls(m.home)}">${esc(m.home)}</div><div class="s num">${sc}</div><div class="a ${cls(m.away)}">${esc(m.away)}</div><div class="mi">${info}</div></div>`;
 }
@@ -631,6 +643,7 @@ function resultsHtml(){
 VIEWS.ladder=()=>`<h2>Ladder</h2>
   <div class="tablewrap ladder" style="max-height:none"><table><thead><tr><th style="cursor:default">Team</th>${["P","W","L","D","For","Agst","% Won"].map(h=>`<th style="cursor:default">${h}</th>`).join("")}</tr></thead>
   <tbody>${GD.ladder.map(r=>`<tr class="${r.team===US()?"us":""}"><td><span class="muted num" style="display:inline-block;width:26px">${r.pos}</span>${esc(r.team)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.d}</td><td class="num">${r.for}</td><td class="num">${r.against}</td><td class="num">${r.pct}</td></tr>`).join("")}</tbody></table></div>
+  ${ourMatches().filter(m=>m.overridden).map(m=>{const x=ourResult(m);return `<p class="muted small" style="margin:10px 0 0">The ladder is GameDay's. For R${m.round} v ${esc(x.opp)} GameDay has ${m.gd_us}–${m.gd_them} to Preston; this site uses ${x.us}–${x.them} from GameChanger.</p>`}).join("")}
   <h2 style="margin-top:28px">Results and fixtures</h2><div id="res">${resultsHtml()}</div>
   <h2 style="margin-top:28px">Our games coming up</h2><section class="panel upcoming" style="margin-top:10px"><div id="upc">${comingUpHtml()}</div></section>`;
 
