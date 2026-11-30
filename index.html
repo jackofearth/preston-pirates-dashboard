@@ -181,6 +181,8 @@ select{background:var(--card);border:1px solid var(--line);border-radius:8px;pad
 .match .us{font-weight:700}
 .match .us.mark{color:var(--red-ink)}
 .ladder th,.ladder td{padding:8px 6px}
+.ladderwrap{position:relative;overflow:hidden;border-radius:8px}
+.ladderwrap .wm{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font:700 clamp(34px,8vw,88px)/1.05 var(--font-head);text-align:center;padding:0 8%;color:rgba(255,75,82,.30);transform:rotate(-12deg);text-shadow:0 0 2px rgba(14,20,38,.6)}
 .ladder td.pos{color:var(--muted);width:40px}
 .ladder tr.us td{background:rgba(225,31,38,.12);font-weight:600}
 .ladder tr.us td:first-child{background:#2a1b2e}
@@ -359,6 +361,21 @@ function applyProvisionalResults(){
   });
 }
 // short label for a score that did not come from GameDay
+// ---- ladder hold ----
+// While GameDay's results for a round are not all in and right, the ladder shows its saved copy from after the
+// last complete round (data/config.json ladder_hold) instead of GameDay's live one, with a watermark.
+// It lifts by itself once every match in the next round is final or washed out AND none of our scores is being
+// overridden (GameDay agrees with GameChanger). Remove ladder_hold from config.json to lift it by hand.
+async function applyLadderHold(){
+  const h=CFG.ladder_hold; if(!h||!h.file)return;
+  const next=GD.matches.filter(m=>m.round===h.through_round+1);
+  const settled=next.length&&next.every(m=>m.status==="final"||m.status==="no_result");
+  if(settled&&!ourMatches().some(m=>m.overridden))return;
+  try{
+    const snap=await fetch(h.file,{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()});
+    if(snap.ladder&&snap.ladder.length){GD.ladder=snap.ladder;GD.ladderHeld=h.through_round}
+  }catch(_){}
+}
 const gcNote=m=>m.overridden?`score from GameChanger (GameDay has ${m.gd_us}–${m.gd_them})`:m.provisional?"score from GameChanger, not yet on GameDay":"";
 const battingPlayers=()=>STATS.season.players.filter(p=>(p.batting.PA||0)>0);
 const pitchers=()=>STATS.season.players.filter(p=>(p.pitching.BF||0)>0);
@@ -414,7 +431,7 @@ VIEWS.overview=()=>{
       <p class="vs"><small>${home?"vs":"at"}</small>${esc(opp)}</p>
       <div class="chips">
         <span class="chip">${past.length?`Played this season: ${past.map(m=>{const x=ourResult(m);return `${x.res} ${x.us}–${x.them}`}).join(", ")}`:"First meeting this season"}</span>
-        ${lr?`<span class="chip">${ord(lr.pos)} on the ladder · ${lr.w}W ${lr.l}L${lr.d?` ${lr.d}D`:""}</span>`:""}
+        ${lr?`<span class="chip">${ord(lr.pos)} on the ladder${GD.ladderHeld?` after R${GD.ladderHeld}`:""} · ${lr.w}W ${lr.l}L${lr.d?` ${lr.d}D`:""}</span>`:""}
         ${lr&&lr.p?`<span class="chip">Scores ${(lr.for/lr.p).toFixed(1)}, allows ${(lr.against/lr.p).toFixed(1)} a game</span>`:""}
       </div></section>`;
   }else nextHtml=`<section class="panel next"><h3>Season complete</h3><p class="muted">No upcoming games on GameDay.</p></section>`;
@@ -434,7 +451,7 @@ VIEWS.overview=()=>{
   return `<div class="grid">
     <div class="stack span2">${nextHtml}</div>
     <section class="panel span2"><h3 class="ph">Season</h3><div class="figs five">
-      <div class="fig"><b class="num">${us?ord(us.pos):"–"}</b><span>ladder${us?` of ${GD.ladder.filter(x=>x.p>0).length}`:""}</span></div>
+      <div class="fig"><b class="num">${us?ord(us.pos):"–"}</b><span>ladder${us?` of ${GD.ladder.filter(x=>x.p>0).length}`:""}${GD.ladderHeld?` (after R${GD.ladderHeld})`:""}</span></div>
       <div class="fig"><b class="num">${fmt("AVG",B.AVG)}</b><span>team AVG</span></div>
       <div class="fig"><b class="num">${fmt("QAB%",B["QAB%"])}%</b><span>team QAB%</span></div>
       <div class="fig"><b class="num">${fmt("FIP",P.FIP)}</b><span>team FIP</span></div>
@@ -641,9 +658,10 @@ function resultsHtml(){
     <select id="ts" aria-label="Team"><option value="">All teams</option>${teams.map(t=>`<option ${t===lr.team?"selected":""}>${esc(t)}</option>`).join("")}</select></div>${out}`;
 }
 VIEWS.ladder=()=>`<h2>Ladder</h2>
-  <div class="tablewrap ladder" style="max-height:none"><table><thead><tr><th style="cursor:default">Team</th>${["P","W","L","D","For","Agst","% Won"].map(h=>`<th style="cursor:default">${h}</th>`).join("")}</tr></thead>
-  <tbody>${GD.ladder.map(r=>`<tr class="${r.team===US()?"us":""}"><td><span class="muted num" style="display:inline-block;width:26px">${r.pos}</span>${esc(r.team)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.d}</td><td class="num">${r.for}</td><td class="num">${r.against}</td><td class="num">${r.pct}</td></tr>`).join("")}</tbody></table></div>
-  ${ourMatches().filter(m=>m.overridden).map(m=>{const x=ourResult(m);return `<p class="muted small" style="margin:10px 0 0">The ladder is GameDay's. For R${m.round} v ${esc(x.opp)} GameDay has ${m.gd_us}–${m.gd_them} to Preston; this site uses ${x.us}–${x.them} from GameChanger.</p>`}).join("")}
+  <div class="ladderwrap"><div class="tablewrap ladder" style="max-height:none"><table><thead><tr><th style="cursor:default">Team</th>${["P","W","L","D","For","Agst","% Won"].map(h=>`<th style="cursor:default">${h}</th>`).join("")}</tr></thead>
+  <tbody>${GD.ladder.map(r=>`<tr class="${r.team===US()?"us":""}"><td><span class="muted num" style="display:inline-block;width:26px">${r.pos}</span>${esc(r.team)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.d}</td><td class="num">${r.for}</td><td class="num">${r.against}</td><td class="num">${r.pct}</td></tr>`).join("")}</tbody></table></div>${GD.ladderHeld?`<div class="wm" aria-hidden="true">Up to round ${GD.ladderHeld}</div>`:""}</div>
+  ${GD.ladderHeld?`<p class="muted small" style="margin:10px 0 0">Ladder as it stood after round ${GD.ladderHeld}. It will update once GameDay has all of round ${GD.ladderHeld+1}'s results in and right.</p>`:""}
+  ${ourMatches().filter(m=>m.overridden).map(m=>{const x=ourResult(m);return `<p class="muted small" style="margin:10px 0 0">GameDay has this game differently. For R${m.round} v ${esc(x.opp)} GameDay has ${m.gd_us}–${m.gd_them} to Preston; this site uses ${x.us}–${x.them} from GameChanger.</p>`}).join("")}
   <h2 style="margin-top:28px">Results and fixtures</h2><div id="res">${resultsHtml()}</div>
   <h2 style="margin-top:28px">Our games coming up</h2><section class="panel upcoming" style="margin-top:10px"><div id="upc">${comingUpHtml()}</div></section>`;
 
@@ -690,6 +708,7 @@ async function boot(){
   }
   try{VEN=(await fetch("data/venues.json",{cache:"no-cache"}).then(r=>r.json())).venues||{}}catch(_){}
   applyProvisionalResults();
+  await applyLadderHold();
   const r=record();
   $("#subtitle").textContent=`${CFG.competition} · ${CFG.season}`;
   $("#record b").textContent=r.d?`${r.w}–${r.l}–${r.d}`:`${r.w}–${r.l}`; $("#record span").textContent=r.d?"W–L–D":"W–L"; $("#record").hidden=false;

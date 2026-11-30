@@ -1,0 +1,105 @@
+{
+ "through_round": 8,
+ "note": "GameDay ladder as it stood after round 8, saved from the refresh at GameDay upload time Sun 29-Nov-2026 12:56:06 (before any round 9 result). Shown instead of the live ladder while data/config.json ladder_hold is on.",
+ "ladder": [
+  {
+   "pos": 1,
+   "team": "Greensborough",
+   "p": 7,
+   "w": 7,
+   "l": 0,
+   "d": 0,
+   "for": 82,
+   "against": 11,
+   "pct": "100.00"
+  },
+  {
+   "pos": 2,
+   "team": "Preston",
+   "p": 7,
+   "w": 5,
+   "l": 2,
+   "d": 0,
+   "for": 76,
+   "against": 49,
+   "pct": "71.43"
+  },
+  {
+   "pos": 3,
+   "team": "South East Warriors",
+   "p": 7,
+   "w": 5,
+   "l": 2,
+   "d": 0,
+   "for": 60,
+   "against": 25,
+   "pct": "71.43"
+  },
+  {
+   "pos": 4,
+   "team": "Waverley Black",
+   "p": 6,
+   "w": 4,
+   "l": 2,
+   "d": 0,
+   "for": 62,
+   "against": 52,
+   "pct": "66.67"
+  },
+  {
+   "pos": 5,
+   "team": "Malvern Red",
+   "p": 6,
+   "w": 2,
+   "l": 4,
+   "d": 0,
+   "for": 39,
+   "against": 41,
+   "pct": "33.33"
+  },
+  {
+   "pos": 6,
+   "team": "Waverley Red",
+   "p": 3,
+   "w": 1,
+   "l": 2,
+   "d": 0,
+   "for": 22,
+   "against": 19,
+   "pct": "33.33"
+  },
+  {
+   "pos": 7,
+   "team": "Malvern Blue",
+   "p": 7,
+   "w": 2,
+   "l": 5,
+   "d": 0,
+   "for": 42,
+   "against": 75,
+   "pct": "28.57"
+  },
+  {
+   "pos": 8,
+   "team": "Diamond Creek",
+   "p": 7,
+   "w": 1,
+   "l": 5,
+   "d": 1,
+   "for": 48,
+   "against": 88,
+   "pct": "21.43"
+  },
+  {
+   "pos": 9,
+   "team": "Diamond Creek S5",
+   "p": 6,
+   "w": 0,
+   "l": 5,
+   "d": 1,
+   "for": 27,
+   "against": 80,
+   "pct": "8.33"
+  }
+ ]
+}

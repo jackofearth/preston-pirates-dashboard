@@ -5,5 +5,9 @@
  "season": "2026/27",
  "gamechanger_score_rounds": [
   9
- ]
+ ],
+ "ladder_hold": {
+  "through_round": 8,
+  "file": "data/ladder_round8.json"
+ }
 }
