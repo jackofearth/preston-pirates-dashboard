@@ -365,19 +365,32 @@ function applyProvisionalResults(){
 // When GameDay and GameChanger disagree on the result of one of our games (or the round is listed in
 // gamechanger_score_rounds), GameDay's live ladder is wrong, so the ladder shows GameDay's saved ladder from the last
 // complete round before it (data/ladder_snapshots.json, written by scripts/snapshot_ladder.py), with a watermark.
-// It lifts by itself once GameDay agrees. No earlier snapshot means no hold.
+// It lifts by itself once GameDay agrees, or at 9am the Tuesday after the round (holdExpired). No earlier snapshot means no hold.
+// Melbourne wall-clock time as "YYYY-MM-DDTHH:MM" (sorts as text).
+function melNow(){
+  const mel=new Date(new Date().toLocaleString("en-US",{timeZone:"Australia/Melbourne"})), pad=n=>String(n).padStart(2,"0");
+  return `${mel.getFullYear()}-${pad(mel.getMonth()+1)}-${pad(mel.getDate())}T${pad(mel.getHours())}:${pad(mel.getMinutes())}`;
+}
+// The Sunday of a round's weekend (or its last day if it has no Sunday match).
+function roundSunday(r){
+  const ds=GD.matches.filter(m=>m.round===r&&m.date).map(m=>m.date).sort();
+  return ds.filter(d=>new Date(d+"T12:00:00Z").getUTCDay()===0).pop()||ds.pop()||null;
+}
+// The hold and the watermark give up at 9am the Tuesday after a round's weekend: from then on the live GameDay
+// ladder is shown as it is, whatever state it is in.
+function holdExpired(r){
+  const sun=roundSunday(r); if(!sun)return false;
+  const t=new Date(sun+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()+2);
+  return melNow()>=t.toISOString().slice(0,10)+"T09:00";
+}
 function ladderStale(){
-  // From 2pm Sunday (Melbourne) of a round's weekend until GameDay has every match of that round final / no result.
-  const mel=new Date(new Date().toLocaleString("en-US",{timeZone:"Australia/Melbourne"}));
-  const pad=n=>String(n).padStart(2,"0");
-  const nowKey=`${mel.getFullYear()}-${pad(mel.getMonth()+1)}-${pad(mel.getDate())}T${pad(mel.getHours())}:${pad(mel.getMinutes())}`;
-  const rounds=[...new Set(GD.matches.map(m=>m.round))];
-  return rounds.some(r=>{
-    const ms=GD.matches.filter(m=>m.round===r&&m.date);
-    if(!ms.length)return false;
-    const sun=ms.map(m=>m.date).filter(d=>new Date(d+"T12:00:00Z").getUTCDay()===0).sort().pop();
-    if(!sun||nowKey<sun+"T14:00")return false;
-    return ms.some(m=>m.status==="upcoming");
+  // From 2pm Sunday (Melbourne) of a round's weekend until GameDay has every match of that round final / no result,
+  // or until 9am Tuesday.
+  const now=melNow();
+  return [...new Set(GD.matches.map(m=>m.round))].some(r=>{
+    const sun=roundSunday(r);
+    if(!sun||now<sun+"T14:00"||holdExpired(r))return false;
+    return GD.matches.some(m=>m.round===r&&m.status==="upcoming");
   });
 }
 async function applyLadderHold(){
@@ -395,6 +408,7 @@ async function applyLadderHold(){
     const live=bad.filter(n=>n>first);   // disputes older than every snapshot can't be held at
     if(!live.length)return;
     const r=Math.min(...live);
+    if(holdExpired(r))return;
     const k=keys.filter(n=>n<r).sort((x,y)=>y-x)[0];
     if(k&&snaps[k].ladder&&snaps[k].ladder.length){GD.ladder=snaps[k].ladder;GD.ladderHeld=k}
   }catch(_){}
