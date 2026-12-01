@@ -365,7 +365,8 @@ function applyProvisionalResults(){
 // When GameDay and GameChanger disagree on the result of one of our games (or the round is listed in
 // gamechanger_score_rounds), GameDay's live ladder is wrong, so the ladder shows GameDay's saved ladder from the last
 // complete round before it (data/ladder_snapshots.json, written by scripts/snapshot_ladder.py), with a watermark.
-// It lifts by itself once GameDay agrees, or at 9am the Tuesday after the round (holdExpired). No earlier snapshot means no hold.
+// It lifts only when GameDay agrees (no expiry: a standing dispute keeps holding). No earlier snapshot means no hold.
+// The separate 'late results' watermark (ladderStale) does expire, at 9am the Tuesday after the round.
 // Melbourne wall-clock time as "YYYY-MM-DDTHH:MM" (sorts as text).
 function melNow(){
   const mel=new Date(new Date().toLocaleString("en-US",{timeZone:"Australia/Melbourne"})), pad=n=>String(n).padStart(2,"0");
@@ -376,8 +377,7 @@ function roundSunday(r){
   const ds=GD.matches.filter(m=>m.round===r&&m.date).map(m=>m.date).sort();
   return ds.filter(d=>new Date(d+"T12:00:00Z").getUTCDay()===0).pop()||ds.pop()||null;
 }
-// The hold and the watermark give up at 9am the Tuesday after a round's weekend: from then on the live GameDay
-// ladder is shown as it is, whatever state it is in.
+// The late-results watermark gives up at 9am the Tuesday after a round's weekend. (A dispute hold never expires.)
 function holdExpired(r){
   const sun=roundSunday(r); if(!sun)return false;
   const t=new Date(sun+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()+2);
@@ -408,7 +408,6 @@ async function applyLadderHold(){
     const live=bad.filter(n=>n>first);   // disputes older than every snapshot can't be held at
     if(!live.length)return;
     const r=Math.min(...live);
-    if(holdExpired(r))return;
     const k=keys.filter(n=>n<r).sort((x,y)=>y-x)[0];
     if(k&&snaps[k].ladder&&snaps[k].ladder.length){GD.ladder=snaps[k].ladder;GD.ladderHeld=k}
   }catch(_){}
