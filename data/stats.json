@@ -1,10 +1,9 @@
 {
  "note": "Built by scripts/build_stats.py from GameChanger CSV exports. Fielding omitted.",
- "built": "2026-11-30",
+ "built": "2026-12-01",
  "warnings": [
   "Game 1: GameDay final 5-4, GC player stats add up to 4-4",
   "Game 2: GameDay final 2-13, GC player stats add up to 2-12",
-  "Game 9: GameDay final 10-9, GC player stats add up to 9-10",
   "Season totals row shows 85 runs, individual players add up to 84"
  ],
  "season": {
