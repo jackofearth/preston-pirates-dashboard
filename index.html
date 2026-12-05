@@ -384,9 +384,9 @@ function holdExpired(r){
   return melNow()>=t.toISOString().slice(0,10)+"T09:00";
 }
 function ladderStale(){
-  // One-off manual window (config.watermark_once): show from a set time until the usual 9am Tuesday, whatever GameDay has.
+  // One-off manual window (config.watermark_once): show from a set time, but only while the round still has unresolved matches and before the usual 9am Tuesday.
   const o=CFG.watermark_once;
-  if(o&&melNow()>=o.from&&!holdExpired(o.round))return true;
+  if(o&&melNow()>=o.from&&!holdExpired(o.round)&&GD.matches.some(m=>m.round===o.round&&m.status==="upcoming"))return true;
 
   // From 2pm Sunday (Melbourne) of a round's weekend until GameDay has every match of that round final / no result,
   // or until 9am Tuesday.
