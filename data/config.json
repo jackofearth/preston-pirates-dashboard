@@ -5,5 +5,9 @@
  "season": "2026/27",
  "gamechanger_score_rounds": [
   9
- ]
+ ],
+ "watermark_once": {
+  "round": 10,
+  "from": "2026-12-06T00:00"
+ }
 }

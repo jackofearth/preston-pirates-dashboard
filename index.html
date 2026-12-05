@@ -384,6 +384,10 @@ function holdExpired(r){
   return melNow()>=t.toISOString().slice(0,10)+"T09:00";
 }
 function ladderStale(){
+  // One-off manual window (config.watermark_once): show from a set time until the usual 9am Tuesday, whatever GameDay has.
+  const o=CFG.watermark_once;
+  if(o&&melNow()>=o.from&&!holdExpired(o.round))return true;
+
   // From 2pm Sunday (Melbourne) of a round's weekend until GameDay has every match of that round final / no result,
   // or until 9am Tuesday.
   const now=melNow();
