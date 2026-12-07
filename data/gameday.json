@@ -1,7 +1,7 @@
 {
  "competition": "Regional North East",
  "season": "2026/2027 Summer",
- "uploaded": "Mon 7-Dec-2026 10:01:58",
+ "uploaded": "Mon 7-Dec-2026 17:56:48",
  "source": "GameDay",
  "matches": [
   {
@@ -435,10 +435,10 @@
    "time": "1:30 PM",
    "home": "South East Warriors",
    "away": "Diamond Creek S5",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 14,
+   "away_score": 1,
    "venue": "Police Paddock",
-   "status": "upcoming",
+   "status": "final",
    "round": 10
   },
   {
@@ -800,7 +800,7 @@
    "away": "Diamond Creek",
    "home_score": null,
    "away_score": null,
-   "venue": "Wadsworth Field",
+   "venue": "Napier Park",
    "status": "upcoming",
    "round": 18
   }
@@ -819,6 +819,17 @@
   },
   {
    "pos": 2,
+   "team": "South East Warriors",
+   "p": 8,
+   "w": 6,
+   "l": 2,
+   "d": 0,
+   "for": 74,
+   "against": 26,
+   "pct": "75.00"
+  },
+  {
+   "pos": 3,
    "team": "Waverley Black",
    "p": 7,
    "w": 5,
@@ -826,17 +837,6 @@
    "d": 0,
    "for": 72,
    "against": 61,
-   "pct": "71.43"
-  },
-  {
-   "pos": 3,
-   "team": "South East Warriors",
-   "p": 7,
-   "w": 5,
-   "l": 2,
-   "d": 0,
-   "for": 60,
-   "against": 25,
    "pct": "71.43"
   },
   {
@@ -897,13 +897,13 @@
   {
    "pos": 9,
    "team": "Diamond Creek S5",
-   "p": 7,
+   "p": 8,
    "w": 0,
-   "l": 6,
+   "l": 7,
    "d": 1,
-   "for": 31,
-   "against": 95,
-   "pct": "7.14"
+   "for": 32,
+   "against": 109,
+   "pct": "6.25"
   }
  ]
 }
