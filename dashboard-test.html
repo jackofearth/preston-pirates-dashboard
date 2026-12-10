@@ -55,6 +55,13 @@ button,select{font:inherit;color:inherit}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
 .btn:focus-visible,#toast button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #acct{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#namedlg{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#namedlg::backdrop{background:rgba(5,8,18,.72)}
+#namedlg h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
+#namedlg p{margin:0 0 12px;color:var(--muted);font-size:16px}
+#namedlg input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#namedlg input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#namedlg .row{display:flex;gap:10px;justify-content:center;margin-top:8px}
 #acct::backdrop{background:rgba(5,8,18,.72)}
 #acct h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
 #acct p{margin:0 0 6px;color:var(--muted);font-size:16px;line-height:1.4;overflow-wrap:anywhere}
@@ -238,7 +245,10 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
 </nav>
 <main id="main"><p class="err">Loading…</p></main>
 <footer id="foot"></footer>
-<dialog id="acct" aria-labelledby="ac-t"><h2 id="ac-t">You're logged in</h2><p id="ac-who"></p><p id="ac-st"></p><div class="row"><button class="btn" data-act="logout">Log out</button><button class="btn primary" data-act="closeacct">Close</button></div></dialog>
+<dialog id="acct" aria-labelledby="ac-t"><h2 id="ac-t"></h2><p id="ac-who"></p><p id="ac-st"></p><div class="row" id="ac-row"></div></dialog>
+<dialog id="namedlg" aria-labelledby="nm-t"><form method="dialog" id="nmform"><h2 id="nm-t">What's your name?</h2><p id="nm-p">So the team admin knows who is asking for access.</p>
+<input id="nm-in" name="n" maxlength="60" autocomplete="name" required aria-label="Your name" placeholder="First and last name"><p id="nm-err" role="alert" style="color:var(--bad);min-height:1.2em"></p>
+<div class="row"><button type="button" class="btn" data-act="nameskip">Not now</button><button type="submit" class="btn primary">Save</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -788,7 +798,7 @@ async function loadData(){
   if(ov.error)throw new Error("overview: "+ov.error.message);
   const O=ov.data.data;
   if(SESSION){
-    const pr=await SB.from("profiles").select("email,approved,is_admin").eq("id",SESSION.user.id).maybeSingle();
+    const pr=await SB.from("profiles").select("email,approved,is_admin,display_name").eq("id",SESSION.user.id).maybeSingle();
     PROFILE=pr.data; APPROVED=!!(PROFILE&&PROFILE.approved);
   }
   if(APPROVED){
@@ -811,21 +821,37 @@ function toast(msg,opts={}){
 const locked=id=>!APPROVED&&id!=="overview";
 const LOCK='<svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
 const lockedToast=name=>SESSION
-  ?toast(`${esc(name)} unlocks once the team admin approves your account.`)
-  :toast(`Log in to see ${esc(name)}.`,{action:"login",label:"Log in"});
+  ?showCard(`${name} is locked`,"","It unlocks once the team admin approves your account.",false,[["Close","closeacct",1]])
+  :showCard(`Log in to see ${name}`,"","Player stats are for Preston Pirates team members.",false,[["Close","closeacct"],["Log in","login",1]]);
 const seen=k=>{try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,"1")}catch(_){}return false};
 function initAuthUi(){
   const a=$("#auth");
   a.innerHTML=SESSION?'<button class="btn on" data-act="account">Logged in</button>':'<button class="btn" data-act="login">Log in</button>';
   if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>toast("Team member? Log in to see player stats.",{action:"login",label:"Log in",sticky:true}),1200); }
-  else if(!seen("pp-welcome"))welcomeToast();
+  else{ if(!seen("pp-welcome"))welcomeToast(); askName(); }
 }
-const accountCard=()=>{
-  $("#ac-who").textContent=SESSION.user.email+(PROFILE&&PROFILE.is_admin?" (admin)":"");
-  const st=$("#ac-st"); st.textContent=APPROVED?"Full access: all tabs and player stats.":"Waiting for approval from the team admin. Until then you can see the overview only.";
-  st.className=APPROVED?"ok":""; $("#toast").hidden=true;
-  const d=$("#acct"); if(!d.open)d.showModal();
-};
+function showCard(title,who,text,ok,buttons){
+  $("#ac-t").textContent=title; $("#ac-who").textContent=who||""; $("#ac-who").hidden=!who;
+  const st=$("#ac-st"); st.textContent=text; st.className=ok?"ok":"";
+  $("#ac-row").innerHTML=buttons.map(([l,act,pri])=>`<button class="btn${pri?" primary":""}" data-act="${act}">${l}</button>`).join("");
+  $("#toast").hidden=true; const d=$("#acct"); if(!d.open)d.showModal();
+}
+const who=()=>(PROFILE&&PROFILE.display_name?PROFILE.display_name+" · ":"")+SESSION.user.email+(PROFILE&&PROFILE.is_admin?" (admin)":"");
+const accountCard=()=>showCard("You're logged in",who(),
+  APPROVED?"Full access: all tabs and player stats.":"Waiting for approval from the team admin. Until then you can see the overview only.",
+  APPROVED,[["Log out","logout"],["Close","closeacct",1]]);
+function askName(){
+  if(!SESSION||!PROFILE||PROFILE.display_name||seen("pp-name"))return;
+  setTimeout(()=>{$("#nm-in").value="";$("#nm-err").textContent="";$("#namedlg").showModal();$("#nm-in").focus()},500);
+}
+$("#nmform").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=$("#nm-in").value.trim().replace(/\s+/g," ");
+  if(!v){$("#nm-err").textContent="Please enter your name.";return}
+  const r=await SB.from("profiles").update({display_name:v}).eq("id",SESSION.user.id);
+  if(r.error){$("#nm-err").textContent="Couldn't save: "+r.error.message;return}
+  PROFILE.display_name=v; $("#namedlg").close(); toast("Thanks, saved.");
+});
 const welcomeToast=()=>toast(APPROVED?`Logged in as ${esc(SESSION.user.email)}.`:"Logged in. Your account is waiting for approval.");
 $("#acct").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 document.addEventListener("click",e=>{
@@ -834,6 +860,7 @@ document.addEventListener("click",e=>{
   if(act==="login")signIn();
   else if(act==="account")accountCard();
   else if(act==="closeacct")$("#acct").close();
+  else if(act==="nameskip")$("#namedlg").close();
   else if(act==="dismiss")$("#toast").hidden=true;
   else if(act==="logout")signOut();
 });
