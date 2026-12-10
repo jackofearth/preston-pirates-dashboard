@@ -76,6 +76,9 @@ button,select{font:inherit;color:inherit}
 .tabs-in::-webkit-scrollbar{display:none}
 .tab{background:none;border:0;padding:13px 12px;font:600 19px/1 var(--font-head);letter-spacing:.02em;color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
 .tab:hover{color:var(--ink)}
+.tab.locked{opacity:.5;cursor:not-allowed}
+.tab.locked:hover{color:var(--muted)}
+.tab .lk{width:.7em;height:.7em;margin-left:6px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:2}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--red)}
 
 main{max-width:1080px;margin:0 auto;padding:18px var(--gutter) 56px}
@@ -730,7 +733,7 @@ VIEWS.ladder=()=>`<h2>Ladder</h2>
 
 /* ---------- shell ---------- */
 function render(){
-  const id0=(location.hash||"#overview").slice(1), id=id0==="games"?"ladder":id0, tab=TABS.find(t=>t[0]===id)?id:"overview";
+  const id0=(location.hash||"#overview").slice(1), id=id0==="games"?"ladder":id0, tab=TABS.find(t=>t[0]===id)&&!locked(id)?id:"overview";
   $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   $("#main").innerHTML=VIEWS[tab]();
   if(tab==="trends")drawTrends();
@@ -738,8 +741,8 @@ function render(){
   window.scrollTo(0,0);
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-t]"); if(t){location.hash=t.dataset.t;return}
-  const g=e.target.closest("[data-go]"); if(g){location.hash=g.dataset.go;return}
+  const t=e.target.closest("[data-t]"); if(t){if(locked(t.dataset.t))lockedToast(t.textContent.trim());else location.hash=t.dataset.t;return}
+  const g=e.target.closest("[data-go]"); if(g){if(locked(g.dataset.go))lockedToast(g.dataset.go);else location.hash=g.dataset.go;return}
   const mo=e.target.closest("[data-more]"); if(mo){const c=mo.closest("[data-leader]");c.classList.toggle("open");mo.textContent=c.classList.contains("open")?"Show top 5":`Show all ${$$("li",c).length}`;return}
   const sec=e.target.closest("[data-sec]"); if(sec){tstate.sec=sec.dataset.sec;tstate.key=sec.dataset.sec==="batting"?"AVG":"FIP";tstate.dir=sec.dataset.sec==="batting"?-1:1;rerenderStats();return}
   const al=e.target.closest("[data-all]"); if(al){tstate.all=al.dataset.all==="1";rerenderStats();return}
@@ -796,7 +799,6 @@ async function loadData(){
     STATS=buildFullStats(O,{players,season,games,totals,config});
   }else STATS=O.stats;
   GD=O.gameday; CFG=O.config; VEN=O.venues||{}; SNAPS=O.ladder_snapshots||{};
-  if(!APPROVED)TABS.splice(1);   // signed out or pending: Overview only
 }
 const signIn=()=>SB.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
 const signOut=async()=>{await SB.auth.signOut();location.reload()};
@@ -806,6 +808,11 @@ function toast(msg,opts={}){
   t.hidden=false; clearTimeout(toast.t);
   if(!opts.sticky)toast.t=setTimeout(()=>{t.hidden=true},9000);
 }
+const locked=id=>!APPROVED&&id!=="overview";
+const LOCK='<svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
+const lockedToast=name=>SESSION
+  ?toast(`${esc(name)} unlocks once the team admin approves your account.`)
+  :toast(`Log in to see ${esc(name)}.`,{action:"login",label:"Log in"});
 const seen=k=>{try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,"1")}catch(_){}return false};
 function initAuthUi(){
   const a=$("#auth");
@@ -839,7 +846,9 @@ async function boot(){
     return;
   }
   initAuthUi();
-  $("#tablist").innerHTML=TABS.map(([id,l])=>`<button class="tab" role="tab" data-t="${id}" aria-selected="false">${l}</button>`).join("");
+  $("#tablist").innerHTML=TABS.map(([id,l])=>locked(id)
+    ?`<button class="tab locked" role="tab" data-t="${id}" aria-selected="false" aria-disabled="true" title="${SESSION?"Unlocks when your account is approved":"Log in to see this"}">${l}${LOCK}</button>`
+    :`<button class="tab" role="tab" data-t="${id}" aria-selected="false">${l}</button>`).join("");
   applyProvisionalResults();
   await applyLadderHold();
   const r=record();
