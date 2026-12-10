@@ -54,6 +54,13 @@ button,select{font:inherit;color:inherit}
 .btn{font:600 15px var(--font-body);padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
 .btn:focus-visible,#toast button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#acct{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#acct::backdrop{background:rgba(5,8,18,.72)}
+#acct h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
+#acct p{margin:0 0 6px;color:var(--muted);font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+#acct #ac-who{color:var(--ink);font-weight:600}
+#acct #ac-st.ok{color:var(--good)}
+#acct .row{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.45);max-width:min(520px,calc(100vw - 24px));font-size:15px}
 #toast[hidden]{display:none}
 #toast button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;padding:6px 10px}
@@ -228,6 +235,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
 </nav>
 <main id="main"><p class="err">Loading…</p></main>
 <footer id="foot"></footer>
+<dialog id="acct" aria-labelledby="ac-t"><h2 id="ac-t">You're logged in</h2><p id="ac-who"></p><p id="ac-st"></p><div class="row"><button class="btn" data-act="logout">Log out</button><button class="btn primary" data-act="closeacct">Close</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -724,7 +732,7 @@ VIEWS.ladder=()=>`<h2>Ladder</h2>
 function render(){
   const id0=(location.hash||"#overview").slice(1), id=id0==="games"?"ladder":id0, tab=TABS.find(t=>t[0]===id)?id:"overview";
   $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
-  $("#main").innerHTML=(tab==="overview"?gateNote():"")+VIEWS[tab]();
+  $("#main").innerHTML=VIEWS[tab]();
   if(tab==="trends")drawTrends();
   if(tab==="overview")loadWeather();
   window.scrollTo(0,0);
@@ -803,20 +811,25 @@ function initAuthUi(){
   const a=$("#auth");
   a.innerHTML=SESSION?'<button class="btn on" data-act="account">Logged in</button>':'<button class="btn" data-act="login">Log in</button>';
   if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>toast("Team member? Log in to see player stats.",{action:"login",label:"Log in",sticky:true}),1200); }
-  else if(!seen("pp-welcome"))accountToast();
+  else if(!seen("pp-welcome"))welcomeToast();
 }
-const accountToast=()=>toast(`${esc(SESSION.user.email)}${PROFILE&&PROFILE.is_admin?" (admin)":""}. ${APPROVED?"You have full access.":"Your account is waiting for approval."}`,{action:"logout",label:"Log out",sticky:true});
+const accountCard=()=>{
+  $("#ac-who").textContent=SESSION.user.email+(PROFILE&&PROFILE.is_admin?" (admin)":"");
+  const st=$("#ac-st"); st.textContent=APPROVED?"Full access: all tabs and player stats.":"Waiting for approval from the team admin. Until then you can see the overview only.";
+  st.className=APPROVED?"ok":""; $("#toast").hidden=true;
+  const d=$("#acct"); if(!d.open)d.showModal();
+};
+const welcomeToast=()=>toast(APPROVED?`Logged in as ${esc(SESSION.user.email)}.`:"Logged in. Your account is waiting for approval.");
+$("#acct").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]"); if(!b)return;
   const act=b.dataset.act;
   if(act==="login")signIn();
-  else if(act==="account")accountToast();
+  else if(act==="account")accountCard();
+  else if(act==="closeacct")$("#acct").close();
   else if(act==="dismiss")$("#toast").hidden=true;
   else if(act==="logout")signOut();
 });
-const gateNote=()=>APPROVED?"":SESSION
-  ?'<section class="panel" style="margin-bottom:16px"><h3>Waiting for approval</h3><p class="muted" style="margin:6px 0 0">You are signed in. Player stats, leaders and trends unlock once the team admin approves your account.</p></section>'
-  :'<section class="panel" style="margin-bottom:16px"><h3>Player stats are for the team</h3><p class="muted" style="margin:6px 0 12px">Log in with Google to ask for access. New accounts wait for approval from the team admin. The overview below is open to everyone.</p><button class="btn primary" data-act="login">Log in</button></section>';
 
 async function boot(){
   try{
@@ -846,8 +859,8 @@ async function boot(){
     const h=Math.round(mins/60);if(h<24)return `${h} hour${h===1?"":"s"} ago`;
     const d=Math.floor(h/24);return d===1?"yesterday":`${d} days ago`})();
   $("#foot").innerHTML=`<div class="src"><img src="assets/gameday.svg" alt="GameDay" width="22" height="22"><span>Last updated from GameDay: ${esc(gdTime||"unknown")}</span></div>
-    <div class="src"><a href="privacy.html" style="color:var(--faint)">Privacy</a></div>
-    <div class="src"><img src="assets/gamechanger.png" alt="GameChanger" width="22" height="22"><span>Latest data from GameChanger: game ${lastG.game}${lm?` v ${esc(short(ourResult(lm).opp))}, ${(()=>{const n=-daysUntil(lm.date);return n<=0?"today":n===1?"yesterday":`${n} days ago`})()}`:""}</span></div>`;
+    <div class="src"><img src="assets/gamechanger.png" alt="GameChanger" width="22" height="22"><span>Latest data from GameChanger: game ${lastG.game}${lm?` v ${esc(short(ourResult(lm).opp))}, ${(()=>{const n=-daysUntil(lm.date);return n<=0?"today":n===1?"yesterday":`${n} days ago`})()}`:""}</span></div>
+    <div class="src"><a href="privacy.html" style="color:var(--faint)">Privacy</a></div>`;
   render();
 }
 boot();
