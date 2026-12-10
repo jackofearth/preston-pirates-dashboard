@@ -1,7 +1,7 @@
 {
  "competition": "Regional North East",
  "season": "2026/2027 Summer",
- "uploaded": "Wed 9-Dec-2026 23:49:52",
+ "uploaded": "Thu 10-Dec-2026 16:08:00",
  "source": "GameDay",
  "matches": [
   {
@@ -784,23 +784,23 @@
   },
   {
    "date": "2027-02-21",
-   "time": "4:00 PM",
-   "home": "Malvern Red",
-   "away": "South East Warriors",
+   "time": "1:30 PM",
+   "home": "Waverley Red",
+   "away": "Diamond Creek",
    "home_score": null,
    "away_score": null,
-   "venue": "Wadsworth Field",
+   "venue": "Napier Park",
    "status": "upcoming",
    "round": 18
   },
   {
    "date": "2027-02-21",
    "time": "4:00 PM",
-   "home": "Waverley Red",
-   "away": "Diamond Creek",
+   "home": "Malvern Red",
+   "away": "South East Warriors",
    "home_score": null,
    "away_score": null,
-   "venue": "Napier Park",
+   "venue": "Wadsworth Field",
    "status": "upcoming",
    "round": 18
   }
