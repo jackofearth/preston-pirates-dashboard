@@ -766,6 +766,7 @@ async function boot(){
     const h=Math.round(mins/60);if(h<24)return `${h} hour${h===1?"":"s"} ago`;
     const d=Math.floor(h/24);return d===1?"yesterday":`${d} days ago`})();
   $("#foot").innerHTML=`<div class="src"><img src="assets/gameday.svg" alt="GameDay" width="22" height="22"><span>Last updated from GameDay: ${esc(gdTime||"unknown")}</span></div>
+    <div class="src"><a href="privacy.html" style="color:var(--faint)">Privacy</a></div>
     <div class="src"><img src="assets/gamechanger.png" alt="GameChanger" width="22" height="22"><span>Latest data from GameChanger: game ${lastG.game}${lm?` v ${esc(short(ourResult(lm).opp))}, ${(()=>{const n=-daysUntil(lm.date);return n<=0?"today":n===1?"yesterday":`${n} days ago`})()}`:""}</span></div>`;
   render();
 }
