@@ -48,7 +48,24 @@ button,select{font:inherit;color:inherit}
 .masthead img{width:64px;height:auto;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .masthead h1{margin:0;font:700 clamp(34px,8vw,52px)/.95 var(--font-head);letter-spacing:.01em}
 .masthead p{margin:4px 0 0;color:#c8cde0;font-size:17px}
-#auth{flex:none;margin-left:12px;font-size:13px;text-align:right}#auth button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line,#3a4756);background:transparent;color:inherit;cursor:pointer}#auth small{display:block;opacity:.7;margin-bottom:4px}.testbar{background:#3a2f12;color:#f3d98b;text-align:center;font-size:13px;padding:6px}.record{margin-left:auto;text-align:right;flex:none}
+.btn{font:600 15px var(--font-body);padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,#toast button:focus-visible,#foot [data-act]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#signin{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:24px;width:min(400px,calc(100vw - 32px))}
+#signin::backdrop{background:rgba(5,8,18,.7)}
+#signin h2{margin:0 0 8px;font:700 26px/1.1 var(--font-head)}
+#signin p{margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.45}
+#signin .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+#signin .row .primary{flex:1 1 200px}
+#signin small{display:block;margin-top:14px;color:var(--faint);font-size:13px}
+#signin small a{color:inherit}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.45);max-width:min(520px,calc(100vw - 24px));font-size:15px}
+#toast[hidden]{display:none}
+#toast button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;padding:6px 10px}
+#toast .go{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+#foot [data-act]{background:none;border:0;padding:0;font:inherit;color:var(--muted);text-decoration:underline;cursor:pointer}
+@media (prefers-reduced-motion:no-preference){#toast{animation:tin .25s ease-out}@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}}
+.testbar{background:#3a2f12;color:#f3d98b;text-align:center;font-size:13px;padding:6px}.record{margin-left:auto;text-align:right;flex:none}
 .record b{display:block;font:700 clamp(30px,7vw,44px)/1 var(--font-head)}
 .record span{font-size:15px;color:#c8cde0}
 
@@ -209,7 +226,6 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
       <p id="subtitle">VSBL Regional North East</p>
     </div>
     <div class="record" id="record" hidden><b class="num"></b><span>W–L</span></div>
-    <div id="auth"></div>
   </div>
 </header>
 <nav class="tabs" aria-label="Sections">
@@ -217,6 +233,14 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
 </nav>
 <main id="main"><p class="err">Loading…</p></main>
 <footer id="foot"></footer>
+<dialog id="signin" aria-labelledby="si-t">
+  <h2 id="si-t">Sign in</h2>
+  <p>Player stats, leaders and trends are for Preston Pirates team members.</p>
+  <p>Sign in with Google to ask for access. New accounts wait for approval from the team admin, and until then you see the overview only.</p>
+  <div class="row"><button class="btn primary" data-act="google">Continue with Google</button><button class="btn" data-act="close">Cancel</button></div>
+  <small>We only receive your name and email. <a href="privacy.html">Privacy</a></small>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
 "use strict";
@@ -780,15 +804,32 @@ async function loadData(){
 }
 const signIn=()=>SB.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
 const signOut=async()=>{await SB.auth.signOut();location.reload()};
-function drawAuth(){
-  const a=$("#auth");
-  if(!SESSION){a.innerHTML='<button id="si">Sign in with Google</button>';$("#si").onclick=signIn;return}
-  a.innerHTML=`<small>${esc(SESSION.user.email)}${PROFILE&&PROFILE.is_admin?" (admin)":""}</small><button id="so">Sign out</button>`;
-  $("#so").onclick=signOut;
+const openSignIn=()=>{const d=$("#signin");$("#toast").hidden=true;if(!d.open)d.showModal()};
+function toast(msg,opts={}){
+  const t=$("#toast");
+  t.innerHTML=`<span>${msg}</span>${opts.action?`<button class="go" data-act="${opts.action}">${opts.label}</button>`:""}<button data-act="dismiss" aria-label="Dismiss">Dismiss</button>`;
+  t.hidden=false; clearTimeout(toast.t);
+  if(!opts.sticky)toast.t=setTimeout(()=>{t.hidden=true},9000);
 }
+const seen=k=>{try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,"1")}catch(_){}return false};
+function initAuthUi(){
+  if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>toast("Team member? Sign in to see player stats.",{action:"open",label:"Sign in",sticky:true}),1200); }
+  else if(!seen("pp-welcome"))toast(APPROVED?`Signed in as ${esc(SESSION.user.email)}.`:"Signed in. Your account is waiting for approval.");
+}
+const authLine=()=>SESSION?`Signed in as ${esc(SESSION.user.email)}${PROFILE&&PROFILE.is_admin?" (admin)":""} · <button data-act="signout">Sign out</button>`:`<button data-act="open">Team member sign in</button>`;
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]"); if(!b)return;
+  const act=b.dataset.act;
+  if(act==="open")openSignIn();
+  else if(act==="google")signIn();
+  else if(act==="close")$("#signin").close();
+  else if(act==="dismiss")$("#toast").hidden=true;
+  else if(act==="signout")signOut();
+});
+$("#signin").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});   // click on the dark backdrop
 const gateNote=()=>APPROVED?"":SESSION
   ?'<section class="panel" style="margin-bottom:16px"><h3>Waiting for approval</h3><p class="muted" style="margin:6px 0 0">You are signed in. Player stats, leaders and trends unlock once the team admin approves your account.</p></section>'
-  :'<section class="panel" style="margin-bottom:16px"><h3>Player stats are for the team</h3><p class="muted" style="margin:6px 0 0">Sign in with Google to ask for access. The overview below is open to everyone.</p></section>';
+  :'<section class="panel" style="margin-bottom:16px"><h3>Player stats are for the team</h3><p class="muted" style="margin:6px 0 12px">Sign in to ask for access. The overview below is open to everyone.</p><button class="btn primary" data-act="open">Sign in</button></section>';
 
 async function boot(){
   try{
@@ -797,7 +838,7 @@ async function boot(){
     $("#main").innerHTML=`<p class="err">Couldn't load the data (${esc(err.message)}).</p>`;
     return;
   }
-  drawAuth();
+  initAuthUi();
   $("#tablist").innerHTML=TABS.map(([id,l])=>`<button class="tab" role="tab" data-t="${id}" aria-selected="false">${l}</button>`).join("");
   applyProvisionalResults();
   await applyLadderHold();
@@ -819,6 +860,7 @@ async function boot(){
     const d=Math.floor(h/24);return d===1?"yesterday":`${d} days ago`})();
   $("#foot").innerHTML=`<div class="src"><img src="assets/gameday.svg" alt="GameDay" width="22" height="22"><span>Last updated from GameDay: ${esc(gdTime||"unknown")}</span></div>
     <div class="src"><a href="privacy.html" style="color:var(--faint)">Privacy</a></div>
+    <div class="src">${authLine()}</div>
     <div class="src"><img src="assets/gamechanger.png" alt="GameChanger" width="22" height="22"><span>Latest data from GameChanger: game ${lastG.game}${lm?` v ${esc(short(ourResult(lm).opp))}, ${(()=>{const n=-daysUntil(lm.date);return n<=0?"today":n===1?"yesterday":`${n} days ago`})()}`:""}</span></div>`;
   render();
 }

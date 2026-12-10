@@ -47,6 +47,11 @@ jobs:
           git add data/gameday.json data/stats.json data/venues.json data/ladder_snapshots.json
           git diff --cached --quiet || git commit -m "Refresh GameDay data"
           git push
+      - name: Push the same data to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 scripts/push_to_supabase.py
 
   # Raises one GitHub issue (GitHub emails you) after 6 failed scheduled refreshes in a row,
   # i.e. about six hours of a game window with no working update. Closes it again when a refresh succeeds.
