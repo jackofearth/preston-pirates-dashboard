@@ -130,7 +130,7 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .wx .r{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .wx svg{width:27px;height:27px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wx .main{font-size:40px;gap:9px} .wx .main svg{width:48px;height:48px;stroke-width:1.6}
-.wx .rain-hi{color:var(--blue-ink)} .wx small{font:500 14px var(--font-body);color:var(--muted)}
+.wx .drop{display:inline-flex;color:#4da3ff}.wx .rain-hi{color:var(--blue-ink)} .wx small{font:500 14px var(--font-body);color:var(--muted)}
 .wx .src{font:500 11px var(--font-body);color:var(--faint)} .wx .src a{color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:15px;color:var(--ink)}
@@ -169,6 +169,7 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .t-pit,h2.t-pit,h3.t-pit,.panel h3.t-pit,.fig span.t-pit{color:var(--pit)}
 .seg button[aria-pressed="true"][data-tm=batting],.seg button[aria-pressed="true"][data-sec=batting]{color:var(--bat)}
 .seg button[aria-pressed="true"][data-tm=pitching],.seg button[aria-pressed="true"][data-sec=pitching]{color:var(--pit)}
+.panel h3.ph::before,.panel.soon h3::before{content:"";display:inline-block;width:5px;height:.8em;background:var(--red);border-radius:2px;margin-right:10px;vertical-align:-.05em}
 .fig small{display:block;font-size:14px;color:var(--faint);margin-top:3px}
 .figs.wide{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 12px}
 .glog thead th{cursor:default}.glog .rs{display:block;font-size:13px;color:var(--faint)}
@@ -371,7 +372,7 @@ async function loadWeather(){
     if(!$("#wx"))return;
     box.hidden=false;
     box.innerHTML=`<div class="r main" title="${wxSky(H.weather_code[24+h])}, ${Math.round(t0)}°C at ${esc(n.time)}"><span class="ico" style="color:${tempColor(t0)}">${svg(wxIcon(H.weather_code[24+h]))}</span>${Math.round(t0)}°</div>
-      <div class="r ${mm>=1?"rain-hi":""}" title="Forecast rain from 12 hours before the start to halfway through the game">${svg("drop")}${mmTxt}<small>mm</small></div>
+      <div class="r ${mm>=1?"rain-hi":""}" title="Forecast rain from 12 hours before the start to halfway through the game"><span class="drop">${svg("drop")}</span>${mmTxt}<small>mm</small></div>
       <div class="src"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>`;
   }catch(_){box.hidden=true}
 }
@@ -696,24 +697,25 @@ function trendsPitching(){
   <section class="panel" style="margin-top:14px"><h3 class="t-pit">Fielding Independent Pitching (FIP) <span class="muted small" style="font-weight:500">lower is better</span></h3><div id="c-fip"></div></section>`;
 }
 const ipDec=ip=>{const w=Math.floor(ip||0);return w+Math.round(((ip||0)-w)*10)/3};
+function pitchChart(host,key,o,who){
+  const gs=STATS.games, cats=gs.map(gameLabel), team=who==="Whole team";
+  const rowOf=g=>team?{pitching:g.totals.pitching}:g.players.find(x=>x.name===who&&(x.pitching.BF||0)>0);
+  const val=r=>{if(!r)return null;const v=r.pitching[key];if(v==null||!isFinite(v))return null;if(key==="FIP"&&ipDec(r.pitching.IP)<1)return null;return key==="FIP"?Math.max(0,v):v};
+  const series=[{name:team?"Team":who,color:RED,vals:gs.map(g=>val(rowOf(g)))}];
+  if(!team)series.push({name:"Team",color:BLUE,vals:gs.map(g=>val({pitching:g.totals.pitching}))});
+  const all=series.flatMap(s=>s.vals).filter(v=>v!=null);
+  const lim=key==="FIP"?{min:0,max:Math.max(8,Math.ceil(Math.max(...all,0)/4)*4)}:{min:0,max:o.max};
+  drawLine($(host),{cats,label:`${team?"Team":who}: ${o.label} per game`,bridge:true,invert:key==="FIP",h:240,series,...lim,fmt:o.fmt,yfmt:o.yfmt,
+    note:i=>{const r=rowOf(gs[i]);if(!r)return "";const b=r.pitching.BF,ip=r.pitching.IP;
+      return `<div class="muted small" style="margin-top:4px">${b} batters faced, ${fmt("IP",ip)} IP${key==="FIP"&&val(r)==null&&ip!=null?" (under 1 inning, FIP not shown)":""}</div>`}});
+}
+const PCT={max:100,fmt:v=>v.toFixed(0)+"%",yfmt:v=>v+"%"};
+const PITCH_CHARTS={"S%":{...PCT,label:"strike rate"},"FPS%":{...PCT,label:"first-pitch strike rate"},"FIP":{label:"FIP",fmt:v=>v.toFixed(2),yfmt:v=>v}};
 function drawPitching(){
   lastW=Math.round($("#main").clientWidth);
-  const gs=STATS.games, cats=gs.map(gameLabel), team=tr.pitcher==="Whole team";
-  const rowOf=g=>team?{pitching:g.totals.pitching}:g.players.find(x=>x.name===tr.pitcher&&(x.pitching.BF||0)>0);
-  const chart=(host,key,o)=>{
-    const val=r=>{if(!r)return null;const v=r.pitching[key];if(v==null||!isFinite(v))return null;if(key==="FIP"&&ipDec(r.pitching.IP)<1)return null;return key==="FIP"?Math.max(0,v):v};
-    const series=[{name:team?"Team":tr.pitcher,color:RED,vals:gs.map(g=>val(rowOf(g)))}];
-    if(!team)series.push({name:"Team",color:BLUE,vals:gs.map(g=>val({pitching:g.totals.pitching}))});
-    const all=series.flatMap(s=>s.vals).filter(v=>v!=null);
-    const lim=key==="FIP"?{min:0,max:Math.max(8,Math.ceil(Math.max(...all,0)/4)*4)}:{min:0,max:o.max};
-    drawLine($(host),{cats,label:`${team?"Team":tr.pitcher}: ${o.label} per game`,bridge:true,invert:key==="FIP",h:240,series,...lim,fmt:o.fmt,yfmt:o.yfmt,
-      note:i=>{const r=rowOf(gs[i]);if(!r)return "";const b=r.pitching.BF,ip=r.pitching.IP;
-        return `<div class="muted small" style="margin-top:4px">${b} batters faced, ${fmt("IP",ip)} IP${key==="FIP"&&val(r)==null&&ip!=null?" (under 1 inning, FIP not shown)":""}</div>`}});
-  };
-  const pct={max:100,fmt:v=>v.toFixed(0)+"%",yfmt:v=>v+"%"};
-  chart("#c-strike","S%",{...pct,label:"strike rate"});
-  chart("#c-fps","FPS%",{...pct,label:"first-pitch strike rate"});
-  chart("#c-fip","FIP",{label:"FIP",fmt:v=>v.toFixed(2),yfmt:v=>v});
+  pitchChart("#c-strike","S%",PITCH_CHARTS["S%"],tr.pitcher);
+  pitchChart("#c-fps","FPS%",PITCH_CHARTS["FPS%"],tr.pitcher);
+  pitchChart("#c-fip","FIP",PITCH_CHARTS.FIP,tr.pitcher);
 }
 function trendsBatting(){
   const names=battingPlayers().map(p=>p.name).sort();
@@ -739,14 +741,13 @@ function drawTrends(){
   drawLine($("#c-team"),{cats,label:"Team batting average and quality at-bat percentage per game",noLabels:true,min:0,max:1,yfmt:v=>fmt("AVG",v),series:[{name:"AVG",color:RED,vals:gs.map(g=>g.totals.batting.AVG)},{name:"QAB%",color:BLUE,fmt:v=>(v*100).toFixed(0)+"%",vals:gs.map(g=>g.totals.batting["QAB%"]/100)}],fmt:v=>fmt("AVG",v),h:240});
   drawPlayer();
 }
-function drawPlayer(){
-  const gs=STATS.games, met=PLAYER_METRICS.find(m=>m.k===tr.metric), cats=gs.map(gameLabel);
-  const vals=gs.map(g=>{const p=g.players.find(x=>x.name===tr.player);return p&&(p.batting.PA||0)>0?p.batting[met.k]:null});
-  const series=[{name:tr.player,color:RED,vals}];
-  if(met.rate)series.push({name:"Team",color:BLUE,vals:gs.map(g=>g.totals.batting[met.k])});
-  const mx=met.max??Math.max(2,...vals.filter(v=>v!=null));
-  drawLine($("#c-player"),{cats,label:`${tr.player}: ${met.label} per game`,min:0,max:met.max,series,fmt:met.fmt,yfmt:met.yfmt,h:250,...(met.max==null?{}:{})});
+function batChart(host,k,name,bridge){
+  const met=PLAYER_METRICS.find(m=>m.k===k), gs=STATS.games, cats=gs.map(gameLabel);
+  const vals=gs.map(g=>{const p=g.players.find(x=>x.name===name);return p&&(p.batting.PA||0)>0?p.batting[met.k]:null});
+  const series=[{name,color:RED,vals},{name:"Team",color:BLUE,vals:gs.map(g=>g.totals.batting[met.k])}];
+  drawLine($(host),{cats,label:`${name}: ${met.label} per game`,min:0,max:met.max,series,fmt:met.fmt,yfmt:met.yfmt,h:250,bridge:!!bridge});
 }
+function drawPlayer(){batChart("#c-player",tr.metric,tr.player)}
 
 /* ----- my page: only the logged-in player's own numbers ----- */
 const BAT_TILES=[["AVG","Batting Average"],["OBP","On-Base Percentage"],["OPS","On-Base Plus Slugging"],["QAB%","Quality At-Bat Rate"],["H","Hits"],["RBI","Runs Batted In"],["R","Runs"],["SB","Stolen Bases"]];
@@ -797,29 +798,16 @@ function myLog(sec,name,rows){
   <tbody>${data.map(x=>`<tr><td>${label(x)}</td>${cs.map(k=>`<td class="num">${fmt(k,x.r[sec][k])}</td>`).join("")}</tr>`).join("")}</tbody>
   <tfoot><tr><td>Season</td>${cs.map(k=>`<td class="num">${fmt(k,tot[k])}</td>`).join("")}</tr></tfoot></table></div>`;
 }
-function cumSeries(name){
-  let H=0,AB=0,BB=0,HBP=0,SF=0,QAB=0,PA=0,S=0,P=0,F=0,BF=0; const o={avg:[],obp:[],qab:[],s:[],fps:[]};
-  STATS.games.forEach(g=>{
-    const r=g.players.find(x=>x.name===name), b=r&&r.batting, q=r&&r.pitching;
-    if(b&&(b.PA||0)>0){H+=b.H||0;AB+=b.AB||0;BB+=b.BB||0;HBP+=b.HBP||0;SF+=b.SF||0;QAB+=b.QAB||0;PA+=b.PA||0;
-      const d=AB+BB+HBP+SF; o.avg.push(AB?H/AB:null);o.obp.push(d?(H+BB+HBP)/d:null);o.qab.push(PA?QAB/PA*100:null)}
-    else{o.avg.push(null);o.obp.push(null);o.qab.push(null)}
-    if(q&&(q.BF||0)>0){
-      if(q["S%"]!=null&&q["#P"]){S+=Math.round(q["S%"]*q["#P"]/100);P+=q["#P"]}
-      if(q["FPS%"]!=null){F+=Math.round(q["FPS%"]*q.BF/100);BF+=q.BF}
-      o.s.push(P?S/P*100:null);o.fps.push(BF?F/BF*100:null)}
-    else{o.s.push(null);o.fps.push(null)}
-  });
-  return o;
-}
 VIEWS.mypage=()=>{
   const me=myPlayer();
   if(!me)return `<h2>My stats</h2><section class="panel"><p style="margin:0 0 12px">${PROFILE&&PROFILE.player_skipped?"You've said you're not a player.":"This page shows your own stats, so it needs to know which player you are."}</p><button class="btn primary" data-act="pl-pick">Pick my player</button></section>`;
   const rows=myRows(me.name), hasB=(me.batting.PA||0)>0, hasP=(me.pitching.BF||0)>0;
   if(!hasB&&!hasP)return `<h2>My stats</h2><p class="muted">${esc(me.name)} has no recorded games yet.</p>`;
-  const cum=hasB||hasP?`<h3 style="margin-top:22px">Season running totals</h3>
-    <div class="grid g2">${hasB?`<section class="panel"><h3 class="t-bat">Batting Average (AVG)</h3><div id="m-avg"></div></section><section class="panel"><h3 class="t-bat">Quality At-Bat Rate (QAB%)</h3><div id="m-qab"></div></section>`:""}
-    ${hasP?`<section class="panel"><h3 class="t-pit">Strike Rate (S%)</h3><div id="m-s"></div></section><section class="panel"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><div id="m-fps"></div></section>`:""}</div>`:"";
+  const cum=`<h3 style="margin-top:22px">Game by game</h3>
+    ${hasB?`<div class="grid g2"><section class="panel"><h3 class="t-bat">Batting Average (AVG)</h3><div id="m-avg"></div></section><section class="panel"><h3 class="t-bat">On-Base Percentage (OBP)</h3><div id="m-obp"></div></section></div>
+    <section class="panel" style="margin-top:14px"><h3 class="t-bat">Quality At-Bat Rate (QAB%)</h3><div id="m-qab"></div></section>`:""}
+    ${hasP?`<div class="grid g2" style="margin-top:14px"><section class="panel"><h3 class="t-pit">Strike Rate (S%)</h3><div id="m-s"></div></section><section class="panel"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><div id="m-fps"></div></section></div>
+    <section class="panel" style="margin-top:14px"><h3 class="t-pit">Fielding Independent Pitching (FIP) <span class="muted small" style="font-weight:500">lower is better</span></h3><div id="m-fip"></div></section>`:""}`;
   return `<div class="mypage-h"><h2>${esc(me.name)}</h2>${me.number?`<span class="muted">#${esc(me.number)}</span>`:""}</div>
   ${hasB?`<section class="panel" style="margin-bottom:14px"><h3 class="t-bat">Batting</h3>${tilesHtml("batting",me,BAT_TILES)}</section>`:""}
   ${hasP?`<section class="panel" style="margin-bottom:14px"><h3 class="t-pit">Pitching</h3>${tilesHtml("pitching",me,PIT_TILES)}</section>`:""}
@@ -827,13 +815,8 @@ VIEWS.mypage=()=>{
 };
 function drawMyPage(){
   const me=myPlayer(); if(!me||!$("#main"))return; lastW=Math.round($("#main").clientWidth);
-  const gs=STATS.games, cats=gs.map(gameLabel), c=cumSeries(me.name);
-  const line=(host,series,o)=>{const h=$(host);if(h)drawLine(h,{cats,label:o.label,bridge:true,h:220,min:0,max:o.max,fmt:o.fmt,yfmt:o.yfmt,series})};
-  const pct={max:100,fmt:v=>v.toFixed(0)+"%",yfmt:v=>v+"%"};
-  line("#m-avg",[{name:"AVG",color:RED,vals:c.avg}],{label:`${me.name}: AVG to date`,max:1,fmt:v=>fmt("AVG",v),yfmt:v=>fmt("AVG",v)});
-  line("#m-qab",[{name:"QAB%",color:RED,vals:c.qab}],{...pct,label:`${me.name}: QAB% to date`});
-  line("#m-s",[{name:"S%",color:RED,vals:c.s}],{...pct,label:`${me.name}: strike rate to date`});
-  line("#m-fps",[{name:"FPS%",color:RED,vals:c.fps}],{...pct,label:`${me.name}: first-pitch strike rate to date`});
+  if($("#m-avg")){batChart("#m-avg","AVG",me.name,true);batChart("#m-obp","OBP",me.name,true);batChart("#m-qab","QAB%",me.name,true)}
+  if($("#m-s")){pitchChart("#m-s","S%",PITCH_CHARTS["S%"],me.name);pitchChart("#m-fps","FPS%",PITCH_CHARTS["FPS%"],me.name);pitchChart("#m-fip","FIP",PITCH_CHARTS.FIP,me.name)}
 }
 
 /* ----- our games ----- */
@@ -992,7 +975,7 @@ function drawTabs(){
   normStats();
   $("#tablist").innerHTML=TABS.map(([id,l])=>locked(id)
     ?`<button class="tab locked" role="tab" data-t="${id}" aria-selected="false" aria-disabled="true" title="${SESSION?(PROFILE&&PROFILE.blocked?"Your access has been removed":"Unlocks when your account is approved"):"Log in to see this"}">${l}${LOCK}</button>`
-    :`<button class="tab${id==="mypage"?" me":""}" role="tab" data-t="${id}" aria-selected="false">${l}${id==="admin"&&pendingCount()?`<span class="badge" aria-label="${pendingCount()} waiting">${pendingCount()}</span>`:""}</button>`).join("");
+    :`<button class="tab${id==="mypage"?" me":""}" role="tab" data-t="${id}" aria-selected="false">${id==="mypage"&&myPlayer()?esc(myPlayer().first||l):l}${id==="admin"&&pendingCount()?`<span class="badge" aria-label="${pendingCount()} waiting">${pendingCount()}</span>`:""}</button>`).join("");
   const cur=(location.hash||"#overview").slice(1);
   $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===cur||(!TABS.find(t=>t[0]===cur)&&b.dataset.t==="overview")));
 }
@@ -1054,7 +1037,7 @@ let PL_GUESS=null;
 async function savePlayer(id,skipped){
   const r=await SB.from("profiles").update({player_id:id,player_skipped:!!skipped}).eq("id",SESSION.user.id);
   if(r.error){toast("Couldn't save: "+esc(r.error.message));return false}
-  PROFILE.player_id=id; PROFILE.player_skipped=!!skipped;
+  PROFILE.player_id=id; PROFILE.player_skipped=!!skipped; drawTabs();
   const me=myPlayer(); if(me){tr.player=me.name;tr.pitcher=trendPitchers().includes(me.name)?me.name:"Whole team"}
   if(location.hash==="#trends"||location.hash==="#mypage")render();
   return true;
