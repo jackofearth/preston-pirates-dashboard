@@ -166,7 +166,7 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .pick option.team{background:#273a63;color:#fff;font-weight:700}
 .fig small{display:block;font-size:14px;color:var(--faint);margin-top:3px}
 .figs.wide{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 12px}
-.cmp{font-weight:600;color:var(--muted)}.cmp.up{color:var(--good)}.cmp.dn{color:var(--bad)}.cmp i{font-style:normal;margin-right:4px}
+.cmp{font-size:17px;line-height:1}.cmp.up{color:var(--good)}.cmp.dn{color:var(--bad)}.cmp i{font-style:normal}
 .glog thead th{cursor:default}.glog .rs{display:block;font-size:13px;color:var(--faint)}
 .mypage-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -282,7 +282,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
      data/gameday.json   GameDay fixtures, results, ladder (scripts/scrape_gameday.py)
      data/config.json    team name + washed-out rounds
    ============================================================ */
-const TABS=[["overview","Overview"],["mypage","My page"],["trends","Trends"],["leaders","Leaders"],["stats","Stats"],["ladder","Ladder & results"]];
+const TABS=[["overview","Overview"],["mypage","My stats"],["trends","Trends"],["leaders","Leaders"],["ladder","Ladder & results"]];
 const RED="#f0474e", BLUE="#6a8de6";
 let STATS, GD, CFG;
 
@@ -561,8 +561,8 @@ VIEWS.overview=()=>{
   </div>`;
 };
 
-VIEWS.leaders=()=>`
-  <h2>Leaders</h2>
+const ld={mode:"leaders"};
+const leadersBody=()=>`
   <h3>Batting</h3><div class="grid g2" style="margin-bottom:22px">${LEADERS.bat.map(d=>leaderCard(d,battingPlayers())).join("")}</div>
   <h3>Pitching</h3><div class="grid g2">${LEADERS.pit.map(d=>leaderCard(d,pitchers())).join("")}</div>`;
 
@@ -596,9 +596,11 @@ function statsTable(){
   return `<div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
     <details class="gloss"><summary>Glossary (${cs.length} columns)</summary><dl>${defs}</dl></details>`;
 }
-VIEWS.stats=()=>{
-  return `<h2>Season stats</h2>
-  <p class="sub">${STATS.games.length} games from the GameChanger export. Tap a column to sort.</p>
+VIEWS.leaders=()=>`<h2>Leaders</h2>
+  <div class="toolbar"><div class="seg" role="group" aria-label="View"><button data-ld="leaders" aria-pressed="${ld.mode==="leaders"}">Leaders</button><button data-ld="stats" aria-pressed="${ld.mode==="stats"}">Season stats</button></div></div>
+  ${ld.mode==="stats"?statsBody():leadersBody()}`;
+const statsBody=()=>{
+  return `<p class="sub">${STATS.games.length} games from the GameChanger export. Tap a column to sort.</p>
   <div class="toolbar">
     <div class="seg" role="group" aria-label="Stat type"><button data-sec="batting" aria-pressed="${tstate.sec==="batting"}">Batting</button><button data-sec="pitching" aria-pressed="${tstate.sec==="pitching"}">Pitching</button></div>
     <div class="seg" role="group" aria-label="Columns"><button data-all="0" aria-pressed="${!tstate.all}">Key columns</button><button data-all="1" aria-pressed="${tstate.all}">All columns</button></div>
@@ -744,12 +746,12 @@ function drawPlayer(){
 
 /* ----- my page: only the logged-in player's own numbers ----- */
 const BAT_TILES=[["AVG","Batting Average",-1,1],["OBP","On-Base Percentage",-1,1],["OPS","On-Base Plus Slugging",-1,1],["QAB%","Quality At-Bat Rate",-1,1],["H","Hits"],["RBI","Runs Batted In"],["R","Runs"],["SB","Stolen Bases"]];
-const PIT_TILES=[["IP","Innings Pitched"],["FIP","Fielding Independent Pitching",1,1],["S%","Strike Rate",-1,1],["FPS%","First-Pitch Strike Rate",-1,1],["SO","Strikeouts"],["ERA","Earned Run Average",1,1]];
+const PIT_TILES=[["IP","Innings Pitched"],["FIP","Fielding Independent Pitching",1,1],["S%","Strike Rate",-1,1],["FPS%","First-Pitch Strike Rate",-1,1],["SO","Strikeouts"],["K/BB","Strikeouts per Walk",-1,1]];
 function cmpHtml(sec,k,v,dir){
   const t=STATS.season.totals[sec][k]; if(v==null||t==null)return "";
-  const a=fmt(k,v), b=fmt(k,t), good=(v-t)*(-dir)>0;
-  if(a===b)return `<small class="cmp"><i>=</i>Level with team</small>`;
-  const up=v>t; return `<small class="cmp ${good?"up":"dn"}" title="Team: ${esc(b)}${k.endsWith("%")?"%":""}"><i aria-hidden="true">${up?"▲":"▼"}</i>${up?"Above":"Below"} team</small>`;
+  const b=fmt(k,t)+(k.endsWith("%")?"%":""); if(fmt(k,v)===fmt(k,t))return "";
+  const good=(v-t)*(-dir)>0;
+  return `<small class="cmp ${good?"up":"dn"}" title="${good?"Better":"Worse"} than team (team ${esc(b)})" aria-label="${good?"Better":"Worse"} than team"><i aria-hidden="true">${good?"▲":"▼"}</i></small>`;
 }
 function tilesHtml(sec,me,spec){
   const gl=STATS.glossary[sec==="batting"?"Batting":"Pitching"]||{};
@@ -782,9 +784,8 @@ function pitSentence(q){
 function lastLines(rows){
   const f=(sec,x)=>(x.r&&sec==="batting"?(x.r.batting.PA||0)>0:x.r&&(x.r.pitching.BF||0)>0);
   const bx=[...rows].reverse().find(x=>f("batting",x)), px=[...rows].reverse().find(x=>f("pitching",x));
-  const when=x=>{const res=x.m&&played(x.m)?ourResult(x.m):null;return `${esc(gameLabel(x.g))}${x.m?` · ${dLabel(x.m.date)}`:""}${res?` · ${res.res} ${res.us}–${res.them}`:""}`};
-  return `<section class="panel"><h3>Last game</h3>${bx?`<p style="margin:0"><b>Batting:</b> ${batSentence(bx.r.batting)}</p><p class="muted small" style="margin:2px 0 ${px?12:0}px">${when(bx)}</p>`:""}${px?`<p style="margin:0"><b>Pitching:</b> ${pitSentence(px.r.pitching)}</p><p class="muted small" style="margin:2px 0 0">${when(px)}</p>`:""}
-  ${bx?`<p class="muted small" style="margin:12px 0 0">Plate appearances are listed by type. The GameChanger export doesn't record the order.</p>`:""}</section>`;
+  const opp=x=>x&&x.m?short(ourResult(x.m).opp):"", same=!bx||!px||bx.g.game===px.g.game;
+  return `<section class="panel"><h3>Last game${same&&opp(bx||px)?` <span class="muted" style="font-weight:500">vs. ${esc(opp(bx||px))}</span>`:""}</h3>${bx?`<p style="margin:0"><b>Batting${!same&&opp(bx)?` (vs. ${esc(opp(bx))})`:""}:</b> ${batSentence(bx.r.batting)}</p><div style="margin:0 0 ${px?12:0}px"></div>`:""}${px?`<p style="margin:0"><b>Pitching${!same&&opp(px)?` (vs. ${esc(opp(px))})`:""}:</b> ${pitSentence(px.r.pitching)}</p>`:""}</section>`;
 }
 function myLog(sec,name,rows){
   const gl=STATS.glossary[sec==="batting"?"Batting":"Pitching"]||{};
@@ -814,9 +815,9 @@ function cumSeries(name){
 }
 VIEWS.mypage=()=>{
   const me=myPlayer();
-  if(!me)return `<h2>My page</h2><section class="panel"><p style="margin:0 0 12px">${PROFILE&&PROFILE.player_skipped?"You've said you're not a player.":"This page shows your own stats, so it needs to know which player you are."}</p><button class="btn primary" data-act="pl-pick">Pick my player</button></section>`;
+  if(!me)return `<h2>My stats</h2><section class="panel"><p style="margin:0 0 12px">${PROFILE&&PROFILE.player_skipped?"You've said you're not a player.":"This page shows your own stats, so it needs to know which player you are."}</p><button class="btn primary" data-act="pl-pick">Pick my player</button></section>`;
   const rows=myRows(me.name), hasB=(me.batting.PA||0)>0, hasP=(me.pitching.BF||0)>0;
-  if(!hasB&&!hasP)return `<h2>My page</h2><p class="muted">${esc(me.name)} has no recorded games yet.</p>`;
+  if(!hasB&&!hasP)return `<h2>My stats</h2><p class="muted">${esc(me.name)} has no recorded games yet.</p>`;
   const cum=hasB||hasP?`<h3 style="margin-top:22px">Season running totals</h3>
     <div class="grid g2">${hasB?`<section class="panel"><h3>Batting Average (AVG) and On-Base Percentage (OBP)</h3><div id="m-avg"></div></section><section class="panel"><h3>Quality At-Bat Rate (QAB%)</h3><div id="m-qab"></div></section>`:""}
     ${hasP?`<section class="panel"><h3>Strike Rate (S%)</h3><div id="m-s"></div></section><section class="panel"><h3>First-Pitch Strike Rate (FPS%)</h3><div id="m-fps"></div></section>`:""}</div>`:"";
@@ -897,7 +898,9 @@ VIEWS.ladder=()=>`<h2>Ladder</h2>
   <h2 style="margin-top:28px">Our games coming up</h2><section class="panel upcoming" style="margin-top:10px"><div id="upc">${comingUpHtml()}</div></section>`;
 
 /* ---------- shell ---------- */
+function normStats(){if(location.hash==="#stats"){ld.mode="stats";history.replaceState(null,"","#leaders")}}
 function render(){
+  normStats();
   const id0=(location.hash||"#overview").slice(1), id=id0==="games"?"ladder":id0, tab=TABS.find(t=>t[0]===id)&&!locked(id)?id:"overview";
   $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   $("#main").innerHTML=VIEWS[tab]();
@@ -912,6 +915,7 @@ document.addEventListener("click",e=>{
   const tm=e.target.closest("[data-tm]"); if(tm){tr.mode=tm.dataset.tm;const y=scrollY;render();scrollTo(0,y);return}
   const mo=e.target.closest("[data-more]"); if(mo){const c=mo.closest("[data-leader]");c.classList.toggle("open");mo.textContent=c.classList.contains("open")?"Show top 5":`Show all ${$$("li",c).length}`;return}
   const sec=e.target.closest("[data-sec]"); if(sec){tstate.sec=sec.dataset.sec;tstate.key=sec.dataset.sec==="batting"?"AVG":"FIP";tstate.dir=sec.dataset.sec==="batting"?-1:1;rerenderStats();return}
+  const lm=e.target.closest("[data-ld]"); if(lm){ld.mode=lm.dataset.ld;const y=scrollY;rerenderStats();scrollTo(0,y);return}
   const al=e.target.closest("[data-all]"); if(al){tstate.all=al.dataset.all==="1";rerenderStats();return}
   const th=e.target.closest("th[data-k]"); if(th){const k=th.dataset.k;if(tstate.key===k)tstate.dir*=-1;else{tstate.key=k;tstate.dir=k==="_name"?1:-1}$("#tbl").innerHTML=statsTable();return}
   const gb=e.target.closest("[data-gm]"); if(gb){gm.all=!gm.all;const y=scrollY;$("#upc").innerHTML=comingUpHtml();scrollTo(0,y);return}
@@ -924,7 +928,7 @@ document.addEventListener("change",e=>{
   else if(e.target.id==="rs"){lr.round=Number(e.target.value);$("#res").innerHTML=resultsHtml()}
   else if(e.target.id==="ts"){lr.team=e.target.value;$("#res").innerHTML=resultsHtml()}
 });
-function rerenderStats(){$("#main").innerHTML=VIEWS.stats()}
+function rerenderStats(){$("#main").innerHTML=VIEWS.leaders()}
 window.addEventListener("hashchange",render);
 let rz,lastW=0;new ResizeObserver(()=>{
   // Redraw charts only when the available width really changes (rotation, window resize).
@@ -986,6 +990,7 @@ async function loadAdmin(){
 }
 const pendingCount=()=>ADMIN_ROWS.filter(p=>!p.approved&&!p.blocked).length;
 function drawTabs(){
+  normStats();
   $("#tablist").innerHTML=TABS.map(([id,l])=>locked(id)
     ?`<button class="tab locked" role="tab" data-t="${id}" aria-selected="false" aria-disabled="true" title="${SESSION?(PROFILE&&PROFILE.blocked?"Your access has been removed":"Unlocks when your account is approved"):"Log in to see this"}">${l}${LOCK}</button>`
     :`<button class="tab${id==="mypage"?" me":""}" role="tab" data-t="${id}" aria-selected="false">${l}${id==="admin"&&pendingCount()?`<span class="badge" aria-label="${pendingCount()} waiting">${pendingCount()}</span>`:""}</button>`).join("");
