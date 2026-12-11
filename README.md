@@ -1,20 +1,20 @@
 # Preston Pirates dashboard
 
-Stats, leaders, game-by-game trends, fixtures and ladder for the Preston Pirates (VSBL Regional North East 2026/27). A static site: `index.html` reads three JSON files in `data/`.
+Stats, leaders, game-by-game trends, fixtures and ladder for the Preston Pirates (VSBL Regional North East 2026/27). A static site on GitHub Pages. `index.html` reads everything from Supabase: the Overview is public, the other tabs need an approved Google or Apple login (see `Resources/Dev Learning/Supabase.md` in Jack's vault for the setup and decisions). **Player stats are not stored in this repo**: the raw GameChanger CSVs live in a private Supabase table (`private_csv`), and the stats built from them go straight to Supabase.
 
 ## Adding a new game (GameChanger stats)
 
 1. In GameChanger, export the **season stats** CSV and the **game stats** CSV for the new game.
-2. Put them in `data/csv/` as `season.csv` (replace the old one) and `gameN.csv`, where N is the round number (game 5 is `game5.csv`). Skip washed-out rounds.
-3. Commit to `main`. The "Build stats" workflow runs `scripts/build_stats.py`, which checks that every game adds up to the season totals and refuses to build if it doesn't.
+2. Give them to Claude (or insert them yourself in the Supabase SQL editor): each file is one row in `public.private_csv` with `name` = `season.csv` (replaces the old one) or `gameN.csv` (N = the round number; game 5 is `game5.csv`; skip washed-out rounds) and `content` = the whole file as text. `insert into public.private_csv (name, content) values ('game11.csv', $csv$...file text...$csv$) on conflict (name) do update set content = excluded.content, updated_at = now();`
+3. Run **Actions > Refresh GameDay data > Run workflow**. It pulls the CSVs, runs `scripts/build_stats.py` (which checks that every game adds up to the season totals and refuses to build if it doesn't), and pushes the result to Supabase. The next scheduled refresh does the same, so a new file also appears by itself within the hour or the next scheduled run.
 
-To run it yourself: `python3 scripts/build_stats.py`.
+The CSVs are never committed here (`data/csv/` and `data/stats.json` are in `.gitignore`). To build locally you need them in `data/csv/` (e.g. `python3 scripts/csv_sync.py --pull` with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set), then `python3 scripts/build_stats.py`.
 
 The game file must be a single game (GP 1), exported at the same time as the season file. A season export saved as a game file will not add up and the build will stop.
 
 ## Fixtures, results and ladder (GameDay)
 
-`.github/workflows/refresh-gameday.yml` runs `scripts/scrape_gameday.py` every hour at :07 from Saturday 12:07pm to Tuesday 8:07pm Melbourne time, and twice a day (8:07am and 8:07pm) for the rest of the week and commits `data/gameday.json`. After the scraper self-test it also checks forfeit winners against GameDay's ladder. The window is set in UTC for Melbourne summer time (+11), so it slides an hour when daylight saving ends in April 2027. An alert issue is raised after 6 failed runs in a row. If GameDay blocks GitHub's servers the job fails and the old data stays. You can also run the workflow by hand from the Actions tab.
+`.github/workflows/refresh-gameday.yml` runs `scripts/scrape_gameday.py` every hour at :07 from Saturday 12:07pm to Tuesday 8:07pm Melbourne time, and twice a day (8:07am and 8:07pm) for the rest of the week and commits `data/gameday.json` (public GameDay information) before building the private stats and pushing everything to Supabase (`scripts/push_to_supabase.py`). After the scraper self-test it also checks forfeit winners against GameDay's ladder. The window is set in UTC for Melbourne summer time (+11), so it slides an hour when daylight saving ends in April 2027. An alert issue is raised after 6 failed runs in a row. If GameDay blocks GitHub's servers the job fails and the old data stays. You can also run the workflow by hand from the Actions tab.
 
 The scraper reads the match list GameDay embeds in the page (`var matches = [...]`), not the rendered text. "Washed Out" matches are not counted in the record; 0-0 results with a winner are shown as forfeits.
 
