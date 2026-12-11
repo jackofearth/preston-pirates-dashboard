@@ -49,8 +49,10 @@ button,select{font:inherit;color:inherit}
 .masthead h1{margin:0;font:700 clamp(34px,8vw,52px)/.95 var(--font-head);letter-spacing:.01em}
 .masthead p{margin:4px 0 0;color:#c8cde0;font-size:17px}
 #auth{flex:none;margin-left:14px}
-#auth .btn{padding:8px 14px;font-size:14px;background:rgba(14,20,38,.55)}
-#auth .btn.on{border-color:var(--good);color:var(--good)}
+#auth .btn{padding:8px 14px;font-size:14px;background:var(--red);border-color:var(--red);color:#fff}
+#auth .btn:hover{filter:brightness(1.1)}
+#ac-row.stack{flex-direction:column}
+#ac-row.stack .btn{width:100%}
 .alist{list-style:none;margin:0;padding:0}
 .arow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .arow:first-child{border-top:0}.arow .who{min-width:0;overflow-wrap:anywhere}
@@ -815,7 +817,8 @@ async function loadData(){
   if(APPROVED&&PROFILE&&PROFILE.is_admin){await loadAdmin();TABS.push(["admin","Admin"])}
   GD=O.gameday; CFG=O.config; VEN=O.venues||{}; SNAPS=O.ladder_snapshots||{};
 }
-const signIn=()=>SB.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
+const signIn=provider=>SB.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname}});
+const loginChooser=()=>showCard("Log in","","Choose how to log in.",false,[["Continue with Google","go-google",1],["Continue with Apple","go-apple",1],["Cancel","closeacct"]],true);
 const signOut=async()=>{await SB.auth.signOut();location.reload()};
 function toast(msg,opts={}){
   const t=$("#toast");
@@ -864,13 +867,14 @@ const lockedToast=name=>SESSION
 const seen=k=>{try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,"1")}catch(_){}return false};
 function initAuthUi(){
   const a=$("#auth");
-  a.innerHTML=SESSION?'<button class="btn on" data-act="account">Logged in</button>':'<button class="btn" data-act="login">Log in</button>';
+  a.innerHTML=SESSION?'<button class="btn" data-act="account">Logged in</button>':'<button class="btn" data-act="login">Log in</button>';
   if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>toast("Team member? Log in to see player stats.",{action:"login",label:"Log in",sticky:true}),1200); }
   else{ if(!seen("pp-welcome"))welcomeToast(); askName(); }
 }
-function showCard(title,who,text,ok,buttons){
+function showCard(title,who,text,ok,buttons,stack){
   $("#ac-t").textContent=title; $("#ac-who").textContent=who||""; $("#ac-who").hidden=!who;
   const st=$("#ac-st"); st.textContent=text; st.className=ok?"ok":"";
+  $("#ac-row").className="row"+(stack?" stack":"");
   $("#ac-row").innerHTML=buttons.map(([l,act,pri])=>`<button class="btn${pri?" primary":""}" data-act="${act}">${l}</button>`).join("");
   $("#toast").hidden=true; const d=$("#acct"); if(!d.open)d.showModal();
 }
@@ -895,7 +899,9 @@ $("#acct").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentT
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]"); if(!b)return;
   const act=b.dataset.act;
-  if(act==="login")signIn();
+  if(act==="login")loginChooser();
+  else if(act==="go-google")signIn("google");
+  else if(act==="go-apple")signIn("apple");
   else if(act==="account")accountCard();
   else if(act==="closeacct")$("#acct").close();
   else if(act==="nameskip")$("#namedlg").close();
