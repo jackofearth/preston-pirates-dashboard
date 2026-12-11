@@ -1,0 +1,4 @@
+__pycache__/
+# Player stats live in Supabase, not in this public repo. These are rebuilt on each run and never committed.
+data/stats.json
+data/csv/
