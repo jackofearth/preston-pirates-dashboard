@@ -65,13 +65,13 @@ button,select{font:inherit;color:inherit}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
 .btn:focus-visible,#toast button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #acct{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#namedlg{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#namedlg::backdrop{background:rgba(5,8,18,.72)}
-#namedlg h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
-#namedlg p{margin:0 0 12px;color:var(--muted);font-size:16px}
-#namedlg input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
-#namedlg input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#namedlg .row{display:flex;gap:10px;justify-content:center;margin-top:8px}
+#namedlg,#plpick{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#namedlg::backdrop,#plpick::backdrop{background:rgba(5,8,18,.72)}
+#namedlg h2,#plpick h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
+#namedlg p,#plpick p{margin:0 0 12px;color:var(--muted);font-size:16px}
+#namedlg input,#plpick select{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#namedlg input:focus-visible,#plpick select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#namedlg .row,#plpick .row{display:flex;gap:10px;justify-content:center;margin-top:8px}
 #acct::backdrop{background:rgba(5,8,18,.72)}
 #acct h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
 #acct p{margin:0 0 6px;color:var(--muted);font-size:16px;line-height:1.4;overflow-wrap:anywhere}
@@ -258,6 +258,9 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
 <dialog id="namedlg" aria-labelledby="nm-t"><form method="dialog" id="nmform"><h2 id="nm-t">What's your name?</h2><p id="nm-p">So the team admin knows who is asking for access.</p>
 <input id="nm-in" name="n" maxlength="60" autocomplete="name" required aria-label="Your name" placeholder="First and last name"><p id="nm-err" role="alert" style="color:var(--bad);min-height:1.2em"></p>
 <div class="row"><button type="button" class="btn" data-act="nameskip">Not now</button><button type="submit" class="btn primary">Save</button></div></form></dialog>
+<dialog id="plpick" aria-labelledby="pp-t"><form method="dialog" id="ppform"><h2 id="pp-t">Which player are you?</h2><p id="pp-p">So the Trends tab opens on your own stats.</p>
+<select id="pp-sel" aria-label="Your player"></select><p id="pp-err" role="alert" style="color:var(--bad);min-height:1.2em"></p>
+<div class="row"><button type="button" class="btn" data-act="pl-none">I'm not a player</button><button type="button" class="btn" data-act="pl-later">Later</button><button type="submit" class="btn primary">Save</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -661,7 +664,7 @@ const PLAYER_METRICS=[
 const tr={player:null,metric:"AVG"};
 VIEWS.trends=()=>{
   const names=battingPlayers().map(p=>p.name).sort();
-  if(!tr.player)tr.player=names.includes("Andrew Hart")?"Andrew Hart":names[0];
+  if(!tr.player){const me=myPlayer();tr.player=me&&names.includes(me.name)?me.name:(names.includes("Andrew Hart")?"Andrew Hart":names[0])}
   return `<h2>Game by game</h2><p class="sub">Each point is one game.</p>
   <div class="grid g2">
     <section class="panel"><h3>Runs scored and allowed</h3><div id="c-runs"></div></section>
@@ -789,7 +792,7 @@ let SB=null, SESSION=null, APPROVED=false, PROFILE=null, SNAPS={};
 const playerOrder=(a,b)=>((a.number==null)-(b.number==null))||((parseInt(a.number,10)||0)-(parseInt(b.number,10)||0))||String(a.first).localeCompare(String(b.first));
 // Rebuilds the same shape as data/stats.json from the database rows (approved users only).
 function buildFullStats(O,R){
-  const who=new Map(R.players.map(p=>[p.id,{number:p.number||null,first:p.first_name,last:p.last_name,name:`${p.first_name} ${p.last_name}`.trim()}]));
+  const who=new Map(R.players.map(p=>[p.id,{id:p.id,number:p.number||null,first:p.first_name,last:p.last_name,name:`${p.first_name} ${p.last_name}`.trim()}]));
   const mk=r=>({...r.stats,...who.get(r.player_id)});
   const cfg=Object.fromEntries(R.config.map(c=>[c.key,c.value]));
   const tot=Object.fromEntries(R.totals.map(t=>[t.scope,t.totals]));
@@ -807,7 +810,7 @@ async function loadData(){
   if(ov.error)throw new Error("overview: "+ov.error.message);
   const O=ov.data.data;
   if(SESSION){
-    const pr=await SB.from("profiles").select("email,approved,is_admin,display_name,blocked").eq("id",SESSION.user.id).maybeSingle();
+    const pr=await SB.from("profiles").select("email,approved,is_admin,display_name,blocked,player_id,player_skipped").eq("id",SESSION.user.id).maybeSingle();
     PROFILE=pr.data; APPROVED=!!(PROFILE&&PROFILE.approved);
   }
   if(APPROVED){
@@ -831,7 +834,7 @@ function toast(msg,opts={}){
 }
 let ADMIN_ROWS=[];
 async function loadAdmin(){
-  const r=await SB.from("profiles").select("id,email,display_name,approved,is_admin,blocked,created_at").order("created_at",{ascending:false});
+  const r=await SB.from("profiles").select("id,email,display_name,approved,is_admin,blocked,created_at,player_id").order("created_at",{ascending:false});
   if(r.error)throw new Error("admin list: "+r.error.message);
   ADMIN_ROWS=r.data;
 }
@@ -849,7 +852,7 @@ VIEWS.admin=()=>{
   const btn=p=>p.id===me||p.is_admin?"":p.approved?`<button class="btn" data-act="revoke" data-id="${p.id}">Remove access</button>`
     :p.blocked?`<button class="btn" data-act="approve" data-id="${p.id}">Restore access</button>`
     :`<button class="btn primary" data-act="approve" data-id="${p.id}">Approve</button>`;
-  const row=p=>`<li class="arow"><div class="who"><b>${esc(p.display_name||"No name given")}</b>${p.id===me?' <span class="muted">(you)</span>':""}${p.is_admin?' <span class="chip">admin</span>':""}<div class="muted small">${esc(p.email||"no email")} · joined ${fmtJoined(p.created_at)}</div></div>${btn(p)}</li>`;
+  const row=p=>`<li class="arow"><div class="who"><b>${esc(p.display_name||"No name given")}</b>${p.id===me?' <span class="muted">(you)</span>':""}${p.is_admin?' <span class="chip">admin</span>':""}<div class="muted small">${esc(p.email||"no email")} · joined ${fmtJoined(p.created_at)}${(()=>{const q=PLAYERS().find(x=>x.id===p.player_id);return q?" · player: "+esc(q.name):""})()}</div></div>${btn(p)}</li>`;
   const pend=rows.filter(p=>!p.approved&&!p.blocked), ok=rows.filter(p=>p.approved), gone=rows.filter(p=>p.blocked);
   return `<h2>Admin</h2><p class="sub">Only admins see this tab. People log in, then wait here for approval.</p>
   <section class="panel"><h3 class="ph">Waiting for approval (${pend.length})</h3>${pend.length?`<ul class="alist">${pend.map(row).join("")}</ul>`:'<p class="muted" style="margin:0">Nobody is waiting.</p>'}</section>
@@ -871,12 +874,69 @@ const lockedToast=name=>SESSION
   ?showCard(`${name} is locked`,"",PROFILE&&PROFILE.blocked?"Your access has been removed by the team admin.":"It unlocks once the team admin approves your account.",false,[["Close","closeacct",1]])
   :showCard(`Log in to see ${name}`,"","Player stats are for Preston Pirates team members.",false,[["Close","closeacct"],["Log in","login",1]]);
 const seen=k=>{try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,"1")}catch(_){}return false};
+/* ---------- Which player is this person? (Trends opens on their stats) ---------- */
+/*MATCH-START*/
+const normName=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z' -]/g," ").replace(/['-]/g,"").replace(/\s+/g," ").trim();
+const NICK={andy:"andrew",drew:"andrew",will:"william",willy:"william",bill:"william",billy:"william",philip:"phil",phillip:"phil",stephen:"steph",steven:"steph",stephanie:"steph",cal:"caleb",jacko:"jack"};
+function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+// level "sure" = exact name (either order): link silently. "likely" = close variation or first/last name only: ask "Is this you?". "none" = ask them to pick.
+function matchPlayer(name,ps){
+  const n=normName(name); if(!n||!ps.length)return{level:"none"};
+  const t=n.split(" "), canon=w=>NICK[w]||w, near=(a,b,max)=>a===b||(a.length>3&&b.length>3&&lev(a,b)<=max);
+  const scored=ps.map(p=>{
+    const pf=normName(p.first), pl=normName(p.last), full=(pf+" "+pl).trim(), pfc=canon(pf); let s=0;
+    if(n===full)s=100;
+    else if(t.length>=2&&n===(pl+" "+pf))s=95;
+    else if(t.length>=2){const f=canon(t[0]),l=t[t.length-1];
+      if((f===pfc||near(f,pfc,1))&&(l===pl||near(l,pl,pl.length>=7?2:1)))s=90}
+    else{const w=canon(t[0]); if(w===pfc||w===pl)s=70; else if(near(w,pfc,1))s=60}
+    return{p,s}}).sort((a,b)=>b.s-a.s);
+  const best=scored[0].s, ties=scored.filter(x=>x.s===best).length;
+  if(best<60||ties>1)return{level:"none"};
+  return{level:best>=95?"sure":"likely",p:scored[0].p};
+}
+/*MATCH-END*/
+const PLAYERS=()=>STATS&&STATS.season?STATS.season.players.filter(p=>p.id!=null):[];
+const myPlayer=()=>PROFILE&&PROFILE.player_id!=null?PLAYERS().find(p=>p.id===PROFILE.player_id)||null:null;
+const needsPlayer=()=>!!(SESSION&&APPROVED&&PROFILE&&!PROFILE.player_id&&!PROFILE.player_skipped&&PLAYERS().length);
+let PL_GUESS=null;
+async function savePlayer(id,skipped){
+  const r=await SB.from("profiles").update({player_id:id,player_skipped:!!skipped}).eq("id",SESSION.user.id);
+  if(r.error){toast("Couldn't save: "+esc(r.error.message));return false}
+  PROFILE.player_id=id; PROFILE.player_skipped=!!skipped;
+  const me=myPlayer(); if(me)tr.player=me.name;
+  if(location.hash==="#trends")render();
+  return true;
+}
+function openPicker(){
+  const cur=PROFILE&&PROFILE.player_id, ps=PLAYERS().slice().sort((a,b)=>a.name.localeCompare(b.name));
+  $("#pp-sel").innerHTML=(cur==null&&!(PL_GUESS)?'<option value="" disabled selected>Choose your name…</option>':"")+ps.map(p=>`<option value="${p.id}" ${(PL_GUESS?p.id===PL_GUESS.id:p.id===cur)?"selected":""}>${esc(p.name)}${p.number?" (#"+esc(p.number)+")":""}</option>`).join("");
+  $("#pp-err").textContent=""; if($("#acct").open)$("#acct").close();
+  setTimeout(()=>$("#plpick").showModal(),50);
+}
+// Returns true if it showed something to the person (so the normal welcome message is skipped).
+function ensurePlayer(){
+  if(!needsPlayer()||seen("pp-player"))return false;
+  const m=matchPlayer(PROFILE.display_name,PLAYERS());
+  PL_GUESS=m.level==="none"?null:m.p;
+  if(m.level==="sure"){savePlayer(m.p.id,false).then(ok=>ok&&toast(`Matched you to ${esc(m.p.name)}. Trends will open on your stats.`,{action:"pl-pick",label:"Not you?"}));return true}
+  if(m.level==="likely"){showCard("Is this you?",m.p.name,"Your name looks like this player. Trends will open on their stats.",false,[["Pick someone else","pl-pick"],["Yes, that's me","pl-yes",1]]);return true}
+  openPicker(); return true;
+}
+$("#ppform").addEventListener("submit",async e=>{
+  e.preventDefault(); const v=$("#pp-sel").value;
+  if(!v){$("#pp-err").textContent="Please choose your name, or tap I'm not a player.";return}
+  if(await savePlayer(Number(v),false)){$("#plpick").close();toast(`Trends will open on ${esc(myPlayer().name)}.`)}
+});
+const afterName=()=>{if(!ensurePlayer())welcome()};
+
 function initAuthUi(){
   const a=$("#auth");
   a.innerHTML=SESSION?'<button class="btn" data-act="account">Logged in</button>':'<button class="btn" data-act="login">Log in</button>';
   if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>showCard("Team member?","","Log in to see player stats.",false,[["Not now","closeacct"],["Log in","login",1]]),700); }
   else if(needName())askName();
-  else welcome();
+  else afterName();
 }
 function showCard(title,who,text,ok,buttons,stack){
   $("#ac-t").textContent=title; $("#ac-who").textContent=who||""; $("#ac-who").hidden=!who;
@@ -888,13 +948,13 @@ function showCard(title,who,text,ok,buttons,stack){
 const who=()=>(PROFILE&&PROFILE.display_name?PROFILE.display_name+" · ":"")+SESSION.user.email+(PROFILE&&PROFILE.is_admin?" (admin)":"");
 const accountCard=()=>showCard("You're logged in",who(),
   APPROVED?"Full access: all tabs and player stats.":PROFILE&&PROFILE.blocked?"Your access has been removed by the team admin. You can see the overview only.":"Waiting for approval from the team admin. Until then you can see the overview only.",
-  APPROVED,[["Log out","logout"],["Close","closeacct",1]]);
+  APPROVED,[["Log out","logout"],...(APPROVED&&PLAYERS().length?[[myPlayer()?"Change my player":"Pick my player","pl-pick"]]:[]),["Close","closeacct",1]]);
 const needName=()=>SESSION&&PROFILE&&!PROFILE.display_name&&!PROFILE.blocked;
 function askName(){
-  if(seen("pp-name"))return welcome();
+  if(seen("pp-name"))return afterName();
   setTimeout(()=>{$("#nm-in").value="";$("#nm-err").textContent="";$("#namedlg").showModal();$("#nm-in").focus()},500);
 }
-$("#namedlg").addEventListener("close",()=>welcome());   // after Save or Not now, show the status card
+$("#namedlg").addEventListener("close",()=>afterName());   // after Save or Not now, show the status card
 function welcome(){
   if(!SESSION||seen("pp-welcome"))return;
   if(APPROVED)toast(`Logged in as ${esc(SESSION.user.email)}.`); else accountCard();
@@ -918,6 +978,10 @@ document.addEventListener("click",e=>{
   else if(act==="closeacct")$("#acct").close();
   else if(act==="nameskip")$("#namedlg").close();
   else if(act==="dismiss")$("#toast").hidden=true;
+  else if(act==="pl-yes"){$("#acct").close();if(PL_GUESS)savePlayer(PL_GUESS.id,false).then(ok=>ok&&toast(`Trends will open on ${esc(PL_GUESS.name)}.`))}
+  else if(act==="pl-pick")openPicker();
+  else if(act==="pl-later")$("#plpick").close();
+  else if(act==="pl-none"){$("#plpick").close();$("#acct").open&&$("#acct").close();savePlayer(null,true).then(ok=>ok&&toast("Okay. Trends will open on the first player. You can pick one later from Logged in."))}
   else if(act==="logout")signOut();
   else if(act==="approve")adminSet(b.dataset.id,true);
   else if(act==="revoke"){revokeId=b.dataset.id;const p=ADMIN_ROWS.find(x=>x.id===revokeId);showCard("Remove access?",p?(p.display_name||p.email):"","They'll see the overview only, with a note that their access was removed. You can restore it later.",false,[["Cancel","closeacct"],["Remove access","revokeyes",1]])}
