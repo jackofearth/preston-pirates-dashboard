@@ -171,6 +171,8 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .seg button[aria-pressed="true"][data-tm=batting],.seg button[aria-pressed="true"][data-sec=batting]{color:var(--bat)}
 .seg button[aria-pressed="true"][data-tm=pitching],.seg button[aria-pressed="true"][data-sec=pitching]{color:var(--pit)}
 .panel.accent{border-left:4px solid var(--red);background:linear-gradient(90deg,rgba(225,31,38,.10),transparent 60%),var(--card)}
+.chead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 14px;margin-bottom:6px}.chead h3{margin:0}
+.stot{margin-left:auto;font-size:16px;color:var(--muted);white-space:nowrap}.stot b{color:var(--ink);font:700 22px var(--font-head);margin:0 10px 0 2px}.stot b:last-child{margin-right:0}.stot i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;vertical-align:1px}
 .fig small{display:block;font-size:14px;color:var(--faint);margin-top:3px}
 .figs.wide{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 12px}
 .glog thead th{cursor:default}.glog .rs{display:block;font-size:13px;color:var(--faint)}
@@ -690,18 +692,23 @@ function trendsPitching(){
   return `<h2>Pitching by game</h2>
   ${trToggle()}
   <div class="grid g2">
-    <section class="panel"><h3 class="t-pit">Strike Rate (S%)</h3><div id="c-strike"></div></section>
-    <section class="panel"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><div id="c-fps"></div></section>
+    <section class="panel"><div class="chead"><h3 class="t-pit">Strike Rate (S%)</h3><span class="stot" id="st-c-strike"></span></div><div id="c-strike"></div></section>
+    <section class="panel"><div class="chead"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><span class="stot" id="st-c-fps"></span></div><div id="c-fps"></div></section>
   </div>
-  <section class="panel" style="margin-top:14px"><h3 class="t-pit">Fielding Independent Pitching (FIP)</h3><div id="c-fip"></div></section>`;
+  <section class="panel" style="margin-top:14px"><div class="chead"><h3 class="t-pit">Fielding Independent Pitching (FIP)</h3><span class="stot" id="st-c-fip"></span></div><div id="c-fip"></div></section>`;
 }
 const ipDec=ip=>{const w=Math.floor(ip||0);return w+Math.round(((ip||0)-w)*10)/3};
+const dot=c=>`<i style="background:${c}"></i>`;
+const setTag=(id,parts)=>{const el=$("#st-"+id);if(el)el.innerHTML="Season"+parts.map(([c,v])=>`${dot(c)}<b class="num">${v}</b>`).join("")};
+const sv={AVG:v=>fmt("AVG",v),OBP:v=>fmt("OBP",v),"QAB%":v=>v==null?"–":fmt("QAB%",v)+"%","S%":v=>v==null?"–":fmt("S%",v)+"%","FPS%":v=>v==null?"–":fmt("FPS%",v)+"%",FIP:v=>fmt("FIP",v)};
+const seasonOf=(name,sec,k)=>{if(name==="Team"||name==="Whole team"){const t=STATS.season.totals[sec];return t[k]}const p=STATS.season.players.find(x=>x.name===name);return p&&((sec==="batting"?p.batting.PA:p.pitching.BF)||0)>0?p[sec][k]:null};
 function pitchChart(host,key,o,who,layer){
   const gs=STATS.games, cats=gs.map(gameLabel), isT=n=>n==="Whole team"||n==="Team";
   const rowOf=(g,n)=>isT(n)?{pitching:g.totals.pitching}:g.players.find(x=>x.name===n&&(x.pitching.BF||0)>0);
   const val=r=>{if(!r)return null;const v=r.pitching[key];if(v==null||!isFinite(v))return null;if(key==="FIP"&&ipDec(r.pitching.IP)<1)return null;return key==="FIP"?Math.max(0,v):v};
   const mk=(n,color)=>({name:isT(n)?"Team":n,color,vals:gs.map(g=>val(rowOf(g,n)))});
   const series=[mk(who,RED)]; if(layer)series.push(mk(layer,BLUE));
+  setTag(host.slice(1),[[RED,sv[key](seasonOf(who,"pitching",key))],...(layer?[[BLUE,sv[key](seasonOf(layer,"pitching",key))]]:[])]);
   const all=series.flatMap(s=>s.vals).filter(v=>v!=null);
   const lim=key==="FIP"?{min:0,max:Math.max(8,Math.ceil(Math.max(...all,0)/4)*4)}:{min:0,max:o.max};
   drawLine($(host),{cats,label:`${isT(who)?"Team":who}: ${o.label} per game`,bridge:true,invert:key==="FIP",h:240,series,...lim,fmt:o.fmt,yfmt:o.yfmt,
@@ -719,8 +726,8 @@ function drawPitching(){
 function trendsBatting(){
   return `<h2>Batting by game</h2>
   ${trToggle()}
-  <section class="panel"><h3>Runs scored and allowed</h3><div id="c-runs"></div></section>
-  <section class="panel" style="margin-top:14px"><h3 class="t-bat">Team batting</h3><div id="c-team"></div></section>`;
+  <section class="panel"><div class="chead"><h3>Runs scored and allowed</h3><span class="stot" id="st-c-runs"></span></div><div id="c-runs"></div></section>
+  <section class="panel" style="margin-top:14px"><div class="chead"><h3 class="t-bat">Team batting</h3><span class="stot" id="st-c-team"></span></div><div id="c-team"></div></section>`;
 }
 function drawTrends(){
   if(tr.mode==="pitching"){drawPitching();return}
@@ -729,12 +736,15 @@ function drawTrends(){
   const scored=[],allowed=[];
   gs.forEach(g=>{const m=ourMatches().find(x=>x.round===g.game&&played(x));if(m){const r=ourResult(m);scored.push(r.us);allowed.push(r.them)}else{scored.push(null);allowed.push(null)}});
   drawBars($("#c-runs"),{cats,label:"Runs scored and allowed per game",series:[{name:"Scored",color:RED,vals:scored},{name:"Allowed",color:BLUE,vals:allowed}],fmt:v=>String(v),h:240});
+  const sum=a=>a.reduce((x,y)=>x+(y||0),0), TB=STATS.season.totals.batting;
+  setTag("c-runs",[[RED,sum(scored)],[BLUE,sum(allowed)]]); setTag("c-team",[[RED,sv.AVG(TB.AVG)],[BLUE,sv["QAB%"](TB["QAB%"])]]);
   drawLine($("#c-team"),{cats,label:"Team batting average and quality at-bat percentage per game",noLabels:true,min:0,max:1,yfmt:v=>fmt("AVG",v),series:[{name:"AVG",color:RED,vals:gs.map(g=>g.totals.batting.AVG)},{name:"QAB%",color:BLUE,fmt:v=>(v*100).toFixed(0)+"%",vals:gs.map(g=>g.totals.batting["QAB%"]/100)}],fmt:v=>fmt("AVG",v),h:240});
 }
 function batChart(host,k,name,bridge,layer){
   const met=PLAYER_METRICS.find(m=>m.k===k), gs=STATS.games, cats=gs.map(gameLabel);
   const vals=n=>gs.map(g=>{if(n==="Team")return g.totals.batting[met.k];const p=g.players.find(x=>x.name===n);return p&&(p.batting.PA||0)>0?p.batting[met.k]:null});
   const series=[{name,color:RED,vals:vals(name)}]; if(layer)series.push({name:layer,color:BLUE,vals:vals(layer)});
+  setTag(host.slice(1),[[RED,sv[k](seasonOf(name,"batting",k))],...(layer?[[BLUE,sv[k](seasonOf(layer,"batting",k))]]:[])]);
   drawLine($(host),{cats,label:`${name}: ${met.label} per game`,min:0,max:met.max,series,fmt:met.fmt,yfmt:met.yfmt,h:250,bridge:!!bridge});
 }
 
@@ -802,10 +812,10 @@ VIEWS.mypage=()=>{
     return head+`<div class="toolbar" style="justify-content:flex-end"><label style="display:inline-flex;align-items:center;gap:8px;font-size:17px"><input type="checkbox" id="ms-on" ${ms.on?"checked":""} style="width:18px;height:18px"> Compare with</label>
       <select id="ms-layer" aria-label="Compare with" ${ms.on?"":"disabled"}><option value="Team" ${ms.layer==="Team"?"selected":""}>Team</option><optgroup label="Players">${others.map(n=>`<option ${ms.layer===n?"selected":""}>${esc(n)}</option>`).join("")}</optgroup></select></div>
     <p id="ms-note" class="muted small" style="margin:0 0 10px;text-align:right" hidden></p>
-    ${hasB?`<div class="grid g2"><section class="panel"><h3 class="t-bat">Batting Average (AVG)</h3><div id="m-avg"></div></section><section class="panel"><h3 class="t-bat">On-Base Percentage (OBP)</h3><div id="m-obp"></div></section></div>
-    <section class="panel" style="margin-top:14px"><h3 class="t-bat">Quality At-Bat Rate (QAB%)</h3><div id="m-qab"></div></section>`:""}
-    ${hasP?`<div class="grid g2" style="margin-top:14px"><section class="panel"><h3 class="t-pit">Strike Rate (S%)</h3><div id="m-s"></div></section><section class="panel"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><div id="m-fps"></div></section></div>
-    <section class="panel" style="margin-top:14px"><h3 class="t-pit">Fielding Independent Pitching (FIP)</h3><div id="m-fip"></div></section>`:""}`;
+    ${hasB?`<div class="grid g2"><section class="panel"><div class="chead"><h3 class="t-bat">Batting Average (AVG)</h3><span class="stot" id="st-m-avg"></span></div><div id="m-avg"></div></section><section class="panel"><div class="chead"><h3 class="t-bat">On-Base Percentage (OBP)</h3><span class="stot" id="st-m-obp"></span></div><div id="m-obp"></div></section></div>
+    <section class="panel" style="margin-top:14px"><div class="chead"><h3 class="t-bat">Quality At-Bat Rate (QAB%)</h3><span class="stot" id="st-m-qab"></span></div><div id="m-qab"></div></section>`:""}
+    ${hasP?`<div class="grid g2" style="margin-top:14px"><section class="panel"><div class="chead"><h3 class="t-pit">Strike Rate (S%)</h3><span class="stot" id="st-m-s"></span></div><div id="m-s"></div></section><section class="panel"><div class="chead"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><span class="stot" id="st-m-fps"></span></div><div id="m-fps"></div></section></div>
+    <section class="panel" style="margin-top:14px"><div class="chead"><h3 class="t-pit">Fielding Independent Pitching (FIP)</h3><span class="stot" id="st-m-fip"></span></div><div id="m-fip"></div></section>`:""}`;
   }
   return head+`${hasB?`<section class="panel" style="margin-bottom:14px"><h3 class="t-bat">Batting</h3>${tilesHtml("batting",me,BAT_TILES)}</section>`:""}
   ${hasP?`<section class="panel" style="margin-bottom:14px"><h3 class="t-pit">Pitching</h3>${tilesHtml("pitching",me,PIT_TILES)}</section>`:""}
