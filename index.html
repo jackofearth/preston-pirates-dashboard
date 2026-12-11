@@ -621,7 +621,7 @@ function attachHover(host,b,opts){
     const i=Math.max(0,Math.min(opts.cats.length-1,Math.floor((px-b.m.l)/b.cw)));
     if(px<b.m.l-10||px>b.W-b.m.r+10){leave();return}
     cross.setAttribute("x1",b.cx(i));cross.setAttribute("x2",b.cx(i));cross.style.display="";
-    tip.innerHTML=`<b>${esc(opts.cats[i])}</b>`+opts.series.map(s=>`<div><span><i style="background:${s.color}"></i>${esc(s.name)}</span><span class="num">${s.vals[i]==null?"–":(s.fmt||opts.fmt)(s.vals[i])}</span></div>`).join("");
+    tip.innerHTML=`<b>${esc(opts.cats[i])}</b>`+opts.series.map(s=>`<div><span><i style="background:${s.color}"></i>${esc(s.name)}</span><span class="num">${s.vals[i]==null?"–":(s.fmt||opts.fmt)(s.vals[i])}</span></div>`).join("")+(opts.note?opts.note(i):"");
     tip.style.display="block";
     const tw=tip.offsetWidth, left=Math.min(Math.max(4,b.cx(i)*(r.width/b.W)-tw/2),host.clientWidth-tw-4);
     tip.style.left=left+"px"; tip.style.top="6px";
@@ -634,7 +634,7 @@ function drawLine(host,opts){
   const body=opts.series.map(s=>{
     let d="",pen=false,dots="",labels="";
     s.vals.forEach((v,i)=>{
-      if(v==null||!isFinite(v)){pen=false;return}
+      if(v==null||!isFinite(v)){if(!opts.bridge)pen=false;return}
       d+=`${pen?"L":"M"}${b.cx(i).toFixed(1)} ${b.y(v).toFixed(1)}`;pen=true;
       dots+=`<circle cx="${b.cx(i)}" cy="${b.y(v)}" r="5" fill="${s.color}" stroke="var(--card)" stroke-width="2"/>`;
     });
@@ -661,11 +661,46 @@ const PLAYER_METRICS=[
   {k:"OBP",label:"On-base percentage",rate:true,fmt:v=>fmt("OBP",v),max:1,yfmt:v=>fmt("OBP",v)},
   {k:"QAB%",label:"Quality at-bat %",rate:true,fmt:v=>v.toFixed(0)+"%",max:100,yfmt:v=>v+"%"}
 ];
-const tr={player:null,metric:"AVG"};
-VIEWS.trends=()=>{
+const tr={player:null,metric:"AVG",mode:"batting",pitcher:null};
+const trToggle=()=>`<div class="toolbar"><div class="seg" role="group" aria-label="Trend type"><button data-tm="batting" aria-pressed="${tr.mode==="batting"}">Batting</button><button data-tm="pitching" aria-pressed="${tr.mode==="pitching"}">Pitching</button></div></div>`;
+const trendPitchers=()=>{const m=new Set();STATS.games.forEach(g=>g.players.forEach(p=>{if((p.pitching.BF||0)>0)m.add(p.name)}));return [...m].sort()};
+VIEWS.trends=()=>tr.mode==="pitching"?trendsPitching():trendsBatting();
+function trendsPitching(){
+  const names=trendPitchers();
+  if(!tr.pitcher){const me=myPlayer();tr.pitcher=me&&names.includes(me.name)?me.name:"Whole team"}
+  const opt=n=>`<option ${n===tr.pitcher?"selected":""}>${esc(n)}</option>`;
+  return `<h2>Pitching by game</h2><p class="sub">Each point is one game. The line joins the games the pitcher threw in.</p>
+  ${trToggle()}
+  <div class="toolbar"><select id="ppl" aria-label="Pitcher">${opt("Whole team")}${names.map(opt).join("")}</select></div>
+  <div class="grid g2">
+    <section class="panel"><h3>Strikes thrown</h3><p class="muted small" style="margin:0 0 8px">Out of every 100 pitches, how many were strikes.</p><div id="c-strike"></div></section>
+    <section class="panel"><h3>First-pitch strikes</h3><p class="muted small" style="margin:0 0 8px">How often the first pitch to a batter was a strike. Getting ahead early.</p><div id="c-fps"></div></section>
+  </div>
+  <section class="panel" style="margin-top:14px"><h3>Strikeouts for every walk</h3><p class="muted small" style="margin:0 0 8px">Above 1 means more strikeouts than walks. A game with no walks has no dot, because you can't divide by zero.</p><div id="c-kbb"></div></section>
+  <p class="muted small">A game with only a few batters faced can swing a lot. Hover or tap a dot to see how many batters were faced.</p>`;
+}
+function drawPitching(){
+  lastW=Math.round($("#main").clientWidth);
+  const gs=STATS.games, cats=gs.map(gameLabel), team=tr.pitcher==="Whole team";
+  const rowOf=g=>team?{pitching:g.totals.pitching}:g.players.find(x=>x.name===tr.pitcher&&(x.pitching.BF||0)>0);
+  const chart=(host,key,o)=>{
+    const val=r=>{const v=r&&r.pitching[key];return v==null?null:v};
+    const series=[{name:team?"Team":tr.pitcher,color:RED,vals:gs.map(g=>val(rowOf(g)))}];
+    if(!team)series.push({name:"Team",color:BLUE,vals:gs.map(g=>val({pitching:g.totals.pitching}))});
+    drawLine($(host),{cats,label:`${team?"Team":tr.pitcher}: ${o.label} per game`,bridge:true,h:240,series,min:0,max:o.max,fmt:o.fmt,yfmt:o.yfmt,
+      note:i=>{const r=rowOf(gs[i]);if(!r)return "";const b=r.pitching.BF,w=r.pitching.BB||0,k=r.pitching.SO||0;
+        return `<div class="muted small" style="margin-top:4px">${b} batters faced${key==="K/BB"&&w===0&&k>0?`, no walks (${k} strikeouts)`:""}</div>`}});
+  };
+  const pct={max:100,fmt:v=>v.toFixed(0)+"%",yfmt:v=>v+"%"};
+  chart("#c-strike","S%",{...pct,label:"strike percentage"});
+  chart("#c-fps","FPS%",{...pct,label:"first-pitch strike percentage"});
+  chart("#c-kbb","K/BB",{label:"strikeouts per walk",fmt:v=>v.toFixed(1),yfmt:v=>v});
+}
+function trendsBatting(){
   const names=battingPlayers().map(p=>p.name).sort();
   if(!tr.player){const me=myPlayer();tr.player=me&&names.includes(me.name)?me.name:(names.includes("Andrew Hart")?"Andrew Hart":names[0])}
   return `<h2>Game by game</h2><p class="sub">Each point is one game.</p>
+  ${trToggle()}
   <div class="grid g2">
     <section class="panel"><h3>Runs scored and allowed</h3><div id="c-runs"></div></section>
     <section class="panel"><h3>Team batting</h3><div id="c-team"></div></section>
@@ -674,8 +709,9 @@ VIEWS.trends=()=>{
     <div class="toolbar"><select id="pl" aria-label="Player">${names.map(n=>`<option ${n===tr.player?"selected":""}>${esc(n)}</option>`).join("")}</select>
     <select id="mt" aria-label="Stat">${PLAYER_METRICS.map(m=>`<option value="${m.k}" ${m.k===tr.metric?"selected":""}>${m.label}</option>`).join("")}</select></div>
     <div id="c-player"></div></section>`;
-};
+}
 function drawTrends(){
+  if(tr.mode==="pitching"){drawPitching();return}
   lastW=Math.round($("#main").clientWidth);
   const gs=STATS.games, cats=gs.map(gameLabel);
   const scored=[],allowed=[];
@@ -765,6 +801,7 @@ function render(){
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-t]"); if(t){if(locked(t.dataset.t))lockedToast(t.textContent.trim());else location.hash=t.dataset.t;return}
   const g=e.target.closest("[data-go]"); if(g){if(locked(g.dataset.go))lockedToast(g.dataset.go);else location.hash=g.dataset.go;return}
+  const tm=e.target.closest("[data-tm]"); if(tm){tr.mode=tm.dataset.tm;const y=scrollY;render();scrollTo(0,y);return}
   const mo=e.target.closest("[data-more]"); if(mo){const c=mo.closest("[data-leader]");c.classList.toggle("open");mo.textContent=c.classList.contains("open")?"Show top 5":`Show all ${$$("li",c).length}`;return}
   const sec=e.target.closest("[data-sec]"); if(sec){tstate.sec=sec.dataset.sec;tstate.key=sec.dataset.sec==="batting"?"AVG":"FIP";tstate.dir=sec.dataset.sec==="batting"?-1:1;rerenderStats();return}
   const al=e.target.closest("[data-all]"); if(al){tstate.all=al.dataset.all==="1";rerenderStats();return}
@@ -774,6 +811,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
   if(e.target.id==="pl"){tr.player=e.target.value;drawPlayer()}
+  else if(e.target.id==="ppl"){tr.pitcher=e.target.value;drawPitching()}
   else if(e.target.id==="mt"){tr.metric=e.target.value;drawPlayer()}
   else if(e.target.id==="rs"){lr.round=Number(e.target.value);$("#res").innerHTML=resultsHtml()}
   else if(e.target.id==="ts"){lr.team=e.target.value;$("#res").innerHTML=resultsHtml()}
@@ -784,7 +822,7 @@ let rz,lastW=0;new ResizeObserver(()=>{
   // Redraw charts only when the available width really changes (rotation, window resize).
   // Height-only changes (mobile address bar, open dropdowns) must not rebuild the DOM.
   const w=Math.round($("#main").clientWidth); if(Math.abs(w-lastW)<2)return; lastW=w;
-  clearTimeout(rz);rz=setTimeout(()=>{if(location.hash==="#trends"&&$("#c-runs")&&document.activeElement.tagName!=="SELECT")drawTrends()},150)}).observe($("#main"));
+  clearTimeout(rz);rz=setTimeout(()=>{if(location.hash==="#trends"&&($("#c-runs")||$("#c-strike"))&&document.activeElement.tagName!=="SELECT")drawTrends()},150)}).observe($("#main"));
 
 /* ---------- Supabase login and data (test copy) ---------- */
 const SB_URL="https://krhskcquucworzbdvwms.supabase.co", SB_KEY="sb_publishable_gmoNU5UpbJcg-nYw_w9FGw_Csy0Z6Cm"; // publishable: safe to be public, the database rules do the protecting
@@ -905,7 +943,7 @@ async function savePlayer(id,skipped){
   const r=await SB.from("profiles").update({player_id:id,player_skipped:!!skipped}).eq("id",SESSION.user.id);
   if(r.error){toast("Couldn't save: "+esc(r.error.message));return false}
   PROFILE.player_id=id; PROFILE.player_skipped=!!skipped;
-  const me=myPlayer(); if(me)tr.player=me.name;
+  const me=myPlayer(); if(me){tr.player=me.name;tr.pitcher=trendPitchers().includes(me.name)?me.name:"Whole team"}
   if(location.hash==="#trends")render();
   return true;
 }
