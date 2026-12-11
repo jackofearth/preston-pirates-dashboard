@@ -25,6 +25,7 @@
   --muted:#9aa4c2;
   --faint:#6b7595;
   --good:#5fc59a; --bad:#f0474e;
+  --bat:#ff9f43; --pit:#4fd1c5; /* batting and pitching accents */
   --font-head:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
   --gutter:16px;
@@ -164,9 +165,12 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .pick optgroup{font-style:normal;color:var(--muted)}
 .pick option{font-weight:500;background:var(--card)}
 .pick option.team{background:#273a63;color:#fff;font-weight:700}
+.t-bat,h2.t-bat,h3.t-bat,.panel h3.t-bat,.fig span.t-bat{color:var(--bat)}
+.t-pit,h2.t-pit,h3.t-pit,.panel h3.t-pit,.fig span.t-pit{color:var(--pit)}
+.seg button[aria-pressed="true"][data-tm=batting],.seg button[aria-pressed="true"][data-sec=batting]{color:var(--bat)}
+.seg button[aria-pressed="true"][data-tm=pitching],.seg button[aria-pressed="true"][data-sec=pitching]{color:var(--pit)}
 .fig small{display:block;font-size:14px;color:var(--faint);margin-top:3px}
 .figs.wide{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 12px}
-.cmp{font-size:17px;line-height:1}.cmp.up{color:var(--good)}.cmp.dn{color:var(--bad)}.cmp i{font-style:normal}
 .glog thead th{cursor:default}.glog .rs{display:block;font-size:13px;color:var(--faint)}
 .mypage-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -504,10 +508,10 @@ function rank(list,def){
   rows.forEach((r,i)=>{if(i===0||r.v!==prev){pos=i+1;prev=r.v}r.rank=pos});
   return rows;
 }
-function leaderCard(def,list,limit=5){
+function leaderCard(def,list,limit=5,cls=""){
   const rows=rank(list,def);
   const li=rows.map((r,i)=>`<li class="${r.rank===1?"top":""} ${i>=limit?"more":""}"><span class="rk num">${r.rank}</span><span class="nm">${esc(r.p.name)}<small>${esc(def.ctx(r.p))}</small></span><span class="v num">${def.fmt(r.v)}</span></li>`).join("");
-  return `<section class="panel leader" data-leader><h3>${esc(def.title)}</h3><ol>${li}</ol>${rows.length>limit?`<button class="linkbtn" data-more>Show all ${rows.length}</button>`:""}</section>`;
+  return `<section class="panel leader" data-leader><h3 class="${cls}">${esc(def.title)}</h3><ol>${li}</ol>${rows.length>limit?`<button class="linkbtn" data-more>Show all ${rows.length}</button>`:""}</section>`;
 }
 
 /* ---------- views ---------- */
@@ -538,10 +542,10 @@ VIEWS.overview=()=>{
      <p class="muted" style="margin:6px 0 0">${x.home?"vs":"at"} ${esc(x.opp)} · ${dLabel(last.date)}${gcNote(last)?" · "+gcNote(last):""}</p>
      ${(g=>g?`<div class="figs five" style="margin-top:16px">
       <div class="fig" aria-hidden="true" style="visibility:hidden"><b class="num">–</b><span>&nbsp;</span></div>
-      <div class="fig"><b class="num">${fmt("AVG",g.totals.batting.AVG)}</b><span>team AVG</span></div>
-      <div class="fig"><b class="num">${fmt("QAB%",g.totals.batting["QAB%"])}%</b><span>team QAB%</span></div>
-      <div class="fig"><b class="num">${fmt("FIP",g.totals.pitching.FIP)}</b><span>team FIP</span></div>
-      <div class="fig"><b class="num">${fmt("S%",g.totals.pitching["S%"])}%</b><span>team S%</span></div></div>`:`<p class="muted small" style="margin:12px 0 0">GameChanger stats for this game aren't in yet.</p>`)(STATS.games.find(g=>g.game===last.round))}`})():"";
+      <div class="fig"><b class="num">${fmt("AVG",g.totals.batting.AVG)}</b><span class="t-bat">team AVG</span></div>
+      <div class="fig"><b class="num">${fmt("QAB%",g.totals.batting["QAB%"])}%</b><span class="t-bat">team QAB%</span></div>
+      <div class="fig"><b class="num">${fmt("FIP",g.totals.pitching.FIP)}</b><span class="t-pit">team FIP</span></div>
+      <div class="fig"><b class="num">${fmt("S%",g.totals.pitching["S%"])}%</b><span class="t-pit">team S%</span></div></div>`:`<p class="muted small" style="margin:12px 0 0">GameChanger stats for this game aren't in yet.</p>`)(STATS.games.find(g=>g.game===last.round))}`})():"";
   const lastHtml=pend?(()=>{const home=pend.home===US(),opp=home?pend.away:pend.home;return `<section class="panel span2"><h3 class="ph">Last game</h3>
      <div class="num" style="font:700 30px/1.1 var(--font-head)">Result pending</div>
      <p class="muted" style="margin:6px 0 0">${home?"vs":"at"} ${esc(opp)} · ${dLabel(pend.date)}. Waiting for the score on GameDay.</p>
@@ -551,10 +555,10 @@ VIEWS.overview=()=>{
     <div class="stack span2">${nextHtml}</div>
     <section class="panel span2"><h3 class="ph">Season</h3><div class="figs five">
       <div class="fig"><b class="num">${us?ord(us.pos):"–"}</b><span>ladder${us?` of ${GD.ladder.filter(x=>x.p>0).length}`:""}${GD.ladderHeld?` (after R${GD.ladderHeld})`:""}</span></div>
-      <div class="fig"><b class="num">${fmt("AVG",B.AVG)}</b><span>team AVG</span></div>
-      <div class="fig"><b class="num">${fmt("QAB%",B["QAB%"])}%</b><span>team QAB%</span></div>
-      <div class="fig"><b class="num">${fmt("FIP",P.FIP)}</b><span>team FIP</span></div>
-      <div class="fig"><b class="num">${fmt("S%",P["S%"])}%</b><span>team S%</span></div></div>
+      <div class="fig"><b class="num">${fmt("AVG",B.AVG)}</b><span class="t-bat">team AVG</span></div>
+      <div class="fig"><b class="num">${fmt("QAB%",B["QAB%"])}%</b><span class="t-bat">team QAB%</span></div>
+      <div class="fig"><b class="num">${fmt("FIP",P.FIP)}</b><span class="t-pit">team FIP</span></div>
+      <div class="fig"><b class="num">${fmt("S%",P["S%"])}%</b><span class="t-pit">team S%</span></div></div>
     </section>
     ${lastHtml}
     <section class="panel span2 soon"><img src="assets/lineup-foundry.jpg" alt="Lineup Foundry app icon: a baseball bat crossed with a hammer" width="84" height="84"><div><h3>Lineup Foundry app coming soon</h3><p class="muted" style="margin:0">Turn your stats into dugout-ready batting lineups.</p></div></section>
@@ -563,8 +567,8 @@ VIEWS.overview=()=>{
 
 const ld={mode:"leaders"};
 const leadersBody=()=>`
-  <h3>Batting</h3><div class="grid g2" style="margin-bottom:22px">${LEADERS.bat.map(d=>leaderCard(d,battingPlayers())).join("")}</div>
-  <h3>Pitching</h3><div class="grid g2">${LEADERS.pit.map(d=>leaderCard(d,pitchers())).join("")}</div>`;
+  <h3 class="t-bat">Batting</h3><div class="grid g2" style="margin-bottom:22px">${LEADERS.bat.map(d=>leaderCard(d,battingPlayers(),5,"t-bat")).join("")}</div>
+  <h3 class="t-pit">Pitching</h3><div class="grid g2">${LEADERS.pit.map(d=>leaderCard(d,pitchers(),5,"t-pit")).join("")}</div>`;
 
 /* ----- stats tables ----- */
 const KEYCOLS={
@@ -600,10 +604,10 @@ VIEWS.leaders=()=>`<h2>Leaders</h2>
   <div class="toolbar"><div class="seg" role="group" aria-label="View"><button data-ld="leaders" aria-pressed="${ld.mode==="leaders"}">Leaders</button><button data-ld="stats" aria-pressed="${ld.mode==="stats"}">Season stats</button></div></div>
   ${ld.mode==="stats"?statsBody():leadersBody()}`;
 const statsBody=()=>{
-  return `<p class="sub">${STATS.games.length} games from the GameChanger export. Tap a column to sort.</p>
-  <div class="toolbar">
+  return `<div class="toolbar">
     <div class="seg" role="group" aria-label="Stat type"><button data-sec="batting" aria-pressed="${tstate.sec==="batting"}">Batting</button><button data-sec="pitching" aria-pressed="${tstate.sec==="pitching"}">Pitching</button></div>
     <div class="seg" role="group" aria-label="Columns"><button data-all="0" aria-pressed="${!tstate.all}">Key columns</button><button data-all="1" aria-pressed="${tstate.all}">All columns</button></div>
+    <span class="muted small" style="margin-left:auto">Tap a column to sort.</span>
   </div>
   <div id="tbl">${statsTable()}</div>`;
 };
@@ -686,10 +690,10 @@ function trendsPitching(){
   ${trToggle()}
   <div class="toolbar"><select id="ppl" class="pick" aria-label="Pitcher"><optgroup label="Team">${opt("Whole team","team")}</optgroup><optgroup label="Pitchers">${names.map(n=>opt(n)).join("")}</optgroup></select></div>
   <div class="grid g2">
-    <section class="panel"><h3>Strike Rate (S%)</h3><div id="c-strike"></div></section>
-    <section class="panel"><h3>First-Pitch Strike Rate (FPS%)</h3><div id="c-fps"></div></section>
+    <section class="panel"><h3 class="t-pit">Strike Rate (S%)</h3><div id="c-strike"></div></section>
+    <section class="panel"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><div id="c-fps"></div></section>
   </div>
-  <section class="panel" style="margin-top:14px"><h3>Fielding Independent Pitching (FIP) <span class="muted small" style="font-weight:500">lower is better</span></h3><div id="c-fip"></div></section>`;
+  <section class="panel" style="margin-top:14px"><h3 class="t-pit">Fielding Independent Pitching (FIP) <span class="muted small" style="font-weight:500">lower is better</span></h3><div id="c-fip"></div></section>`;
 }
 const ipDec=ip=>{const w=Math.floor(ip||0);return w+Math.round(((ip||0)-w)*10)/3};
 function drawPitching(){
@@ -718,9 +722,9 @@ function trendsBatting(){
   ${trToggle()}
   <div class="grid g2">
     <section class="panel"><h3>Runs scored and allowed</h3><div id="c-runs"></div></section>
-    <section class="panel"><h3>Team batting</h3><div id="c-team"></div></section>
+    <section class="panel"><h3 class="t-bat">Team batting</h3><div id="c-team"></div></section>
   </div>
-  <section class="panel" style="margin-top:14px"><h3>Player trend</h3>
+  <section class="panel" style="margin-top:14px"><h3 class="t-bat">Player trend</h3>
     <div class="toolbar"><select id="pl" aria-label="Player">${names.map(n=>`<option ${n===tr.player?"selected":""}>${esc(n)}</option>`).join("")}</select>
     <select id="mt" aria-label="Stat">${PLAYER_METRICS.map(m=>`<option value="${m.k}" ${m.k===tr.metric?"selected":""}>${m.label}</option>`).join("")}</select></div>
     <div id="c-player"></div></section>`;
@@ -745,19 +749,13 @@ function drawPlayer(){
 }
 
 /* ----- my page: only the logged-in player's own numbers ----- */
-const BAT_TILES=[["AVG","Batting Average",-1,1],["OBP","On-Base Percentage",-1,1],["OPS","On-Base Plus Slugging",-1,1],["QAB%","Quality At-Bat Rate",-1,1],["H","Hits"],["RBI","Runs Batted In"],["R","Runs"],["SB","Stolen Bases"]];
-const PIT_TILES=[["IP","Innings Pitched"],["FIP","Fielding Independent Pitching",1,1],["S%","Strike Rate",-1,1],["FPS%","First-Pitch Strike Rate",-1,1],["SO","Strikeouts"],["K/BB","Strikeouts per Walk",-1,1]];
-function cmpHtml(sec,k,v,dir){
-  const t=STATS.season.totals[sec][k]; if(v==null||t==null)return "";
-  const b=fmt(k,t)+(k.endsWith("%")?"%":""); if(fmt(k,v)===fmt(k,t))return "";
-  const good=(v-t)*(-dir)>0;
-  return `<small class="cmp ${good?"up":"dn"}" title="${good?"Better":"Worse"} than team (team ${esc(b)})" aria-label="${good?"Better":"Worse"} than team"><i aria-hidden="true">${good?"▲":"▼"}</i></small>`;
-}
+const BAT_TILES=[["AVG","Batting Average"],["OBP","On-Base Percentage"],["OPS","On-Base Plus Slugging"],["QAB%","Quality At-Bat Rate"],["H","Hits"],["RBI","Runs Batted In"],["R","Runs"],["SB","Stolen Bases"]];
+const PIT_TILES=[["IP","Innings Pitched"],["FIP","Fielding Independent Pitching"],["S%","Strike Rate"],["FPS%","First-Pitch Strike Rate"],["SO","Strikeouts"],["K/BB","Strikeouts per Walk"]];
 function tilesHtml(sec,me,spec){
   const gl=STATS.glossary[sec==="batting"?"Batting":"Pitching"]||{};
-  return `<div class="figs wide">${spec.map(([k,name,dir,rate])=>{
+  return `<div class="figs wide">${spec.map(([k,name])=>{
     const v=me[sec][k];
-    return `<div class="fig" title="${esc(gl[k]||"")}"><b class="num">${fmt(k,v)}${k.endsWith("%")&&v!=null?"%":""}</b><span>${esc(name)} (${esc(k)})</span>${rate?cmpHtml(sec,k,v,dir):""}</div>`}).join("")}</div>`;
+    return `<div class="fig" title="${esc(gl[k]||"")}"><b class="num">${fmt(k,v)}${k.endsWith("%")&&v!=null?"%":""}</b><span>${esc(name)} (${esc(k)})</span></div>`}).join("")}</div>`;
 }
 function myRows(name){
   return STATS.games.map(g=>{const r=g.players.find(x=>x.name===name);const m=ourMatches().find(x=>x.round===g.game);return {g,r,m}});
@@ -772,20 +770,21 @@ function batSentence(b){
     .filter(x=>(x[0]||0)>0).map(([n,one,many,extra,f1,fn])=>f1?(n===1?f1:fn+n):(n===1?(/^[aeiou]/.test(one)?"an ":"a ")+one:`${n} ${many||one+"s"}`)+(extra||""));
   const act=[b.RBI>0?`drove in ${plNum(b.RBI,"run")}`:"",b.R>0?`scored ${plNum(b.R,"run")}`:"",b.SB>0?`stole ${plNum(b.SB,"base")}`:""].filter(Boolean);
   const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
-  return `${plNum(b.PA,"plate appearance")}: ${parts.join(", ")}.${act.length?" "+cap(act.join(", "))+".":""} <span class="muted">(${b.H}-for-${b.AB})</span>`;
+  const cap0=t=>t.charAt(0).toUpperCase()+t.slice(1);
+  return `${cap0(parts.join(", "))}.${act.length?" "+cap(act.join(", "))+".":""} <span class="muted">(${b.H}-for-${b.AB})</span>`;
 }
 function ipWords(ip){const o=outs(ip),w=Math.floor(o/3),f=o%3,fr=f===1?"⅓":f===2?"⅔":"";
   if(!w)return `${fr} of an inning`;return `${w}${fr} ${w===1&&!f?"inning":"innings"}`}
 function pitSentence(q){
   const bits=[`allowed ${plNum(q.H,"hit")} and ${plNum(q.R,"run")} (${q.ER} earned)`,`walked ${q.BB}`,`struck out ${q.SO}`];
   if(q.HBP>0)bits.push(`hit ${plNum(q.HBP,"batter")}`);
-  return `Pitched ${ipWords(q.IP)}, facing ${plNum(q.BF,"batter")} and throwing ${plNum(q["#P"],"pitch","pitches")}. ${bits[0].charAt(0).toUpperCase()+bits[0].slice(1)}, ${bits.slice(1).join(", ")}. <span class="muted">(${fmt("IP",q.IP)} IP, ${q.H} H, ${q.ER} ER, ${q.BB} BB, ${q.SO} SO)</span>`;
+  return `Pitched ${ipWords(q.IP)}, faced ${plNum(q.BF,"batter")} and threw ${plNum(q["#P"],"pitch","pitches")}. ${bits[0].charAt(0).toUpperCase()+bits[0].slice(1)}, ${bits.slice(1).join(", ")}. <span class="muted">(${fmt("IP",q.IP)} IP, ${q.H} H, ${q.ER} ER, ${q.BB} BB, ${q.SO} SO)</span>`;
 }
 function lastLines(rows){
   const f=(sec,x)=>(x.r&&sec==="batting"?(x.r.batting.PA||0)>0:x.r&&(x.r.pitching.BF||0)>0);
   const bx=[...rows].reverse().find(x=>f("batting",x)), px=[...rows].reverse().find(x=>f("pitching",x));
   const opp=x=>x&&x.m?short(ourResult(x.m).opp):"", same=!bx||!px||bx.g.game===px.g.game;
-  return `<section class="panel"><h3>Last game${same&&opp(bx||px)?` <span class="muted" style="font-weight:500">vs. ${esc(opp(bx||px))}</span>`:""}</h3>${bx?`<p style="margin:0"><b>Batting${!same&&opp(bx)?` (vs. ${esc(opp(bx))})`:""}:</b> ${batSentence(bx.r.batting)}</p><div style="margin:0 0 ${px?12:0}px"></div>`:""}${px?`<p style="margin:0"><b>Pitching${!same&&opp(px)?` (vs. ${esc(opp(px))})`:""}:</b> ${pitSentence(px.r.pitching)}</p>`:""}</section>`;
+  return `<section class="panel"><h3>Last game${same&&opp(bx||px)?` <span class="muted" style="font-weight:500;font-size:15px">vs. ${esc(opp(bx||px))}</span>`:""}</h3>${bx?`<p style="margin:0"><b>Batting${!same&&opp(bx)?` (vs. ${esc(opp(bx))})`:""}:</b> ${batSentence(bx.r.batting)}</p><div style="margin:0 0 ${px?12:0}px"></div>`:""}${px?`<p style="margin:0"><b>Pitching${!same&&opp(px)?` (vs. ${esc(opp(px))})`:""}:</b> ${pitSentence(px.r.pitching)}</p>`:""}</section>`;
 }
 function myLog(sec,name,rows){
   const gl=STATS.glossary[sec==="batting"?"Batting":"Pitching"]||{};
@@ -794,7 +793,7 @@ function myLog(sec,name,rows){
   const data=rows.filter(play); if(!data.length)return "";
   const tot=STATS.season.players.find(p=>p.name===name)[sec];
   const label=x=>{const res=x.m&&played(x.m)?ourResult(x.m):null;return `${esc(gameLabel(x.g))}${res?`<span class="rs">${res.res} ${res.us}–${res.them}</span>`:""}`};
-  return `<h3 style="margin-top:22px">${sec==="batting"?"Batting":"Pitching"} game log</h3><div class="tablewrap" style="max-height:none"><table class="glog"><thead><tr><th>Game</th>${cs.map(k=>`<th title="${esc(gl[k]||"")}">${esc(k)}</th>`).join("")}</tr></thead>
+  return `<h3 class="${sec==="batting"?"t-bat":"t-pit"}" style="margin-top:22px">${sec==="batting"?"Batting":"Pitching"} game log</h3><div class="tablewrap" style="max-height:none"><table class="glog"><thead><tr><th>Game</th>${cs.map(k=>`<th title="${esc(gl[k]||"")}">${esc(k)}</th>`).join("")}</tr></thead>
   <tbody>${data.map(x=>`<tr><td>${label(x)}</td>${cs.map(k=>`<td class="num">${fmt(k,x.r[sec][k])}</td>`).join("")}</tr>`).join("")}</tbody>
   <tfoot><tr><td>Season</td>${cs.map(k=>`<td class="num">${fmt(k,tot[k])}</td>`).join("")}</tr></tfoot></table></div>`;
 }
@@ -819,19 +818,19 @@ VIEWS.mypage=()=>{
   const rows=myRows(me.name), hasB=(me.batting.PA||0)>0, hasP=(me.pitching.BF||0)>0;
   if(!hasB&&!hasP)return `<h2>My stats</h2><p class="muted">${esc(me.name)} has no recorded games yet.</p>`;
   const cum=hasB||hasP?`<h3 style="margin-top:22px">Season running totals</h3>
-    <div class="grid g2">${hasB?`<section class="panel"><h3>Batting Average (AVG) and On-Base Percentage (OBP)</h3><div id="m-avg"></div></section><section class="panel"><h3>Quality At-Bat Rate (QAB%)</h3><div id="m-qab"></div></section>`:""}
-    ${hasP?`<section class="panel"><h3>Strike Rate (S%)</h3><div id="m-s"></div></section><section class="panel"><h3>First-Pitch Strike Rate (FPS%)</h3><div id="m-fps"></div></section>`:""}</div>`:"";
+    <div class="grid g2">${hasB?`<section class="panel"><h3 class="t-bat">Batting Average (AVG)</h3><div id="m-avg"></div></section><section class="panel"><h3 class="t-bat">Quality At-Bat Rate (QAB%)</h3><div id="m-qab"></div></section>`:""}
+    ${hasP?`<section class="panel"><h3 class="t-pit">Strike Rate (S%)</h3><div id="m-s"></div></section><section class="panel"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><div id="m-fps"></div></section>`:""}</div>`:"";
   return `<div class="mypage-h"><h2>${esc(me.name)}</h2>${me.number?`<span class="muted">#${esc(me.number)}</span>`:""}</div>
-  ${hasB?`<section class="panel" style="margin-bottom:14px"><h3>Batting</h3>${tilesHtml("batting",me,BAT_TILES)}</section>`:""}
-  ${hasP?`<section class="panel" style="margin-bottom:14px"><h3>Pitching</h3>${tilesHtml("pitching",me,PIT_TILES)}</section>`:""}
+  ${hasB?`<section class="panel" style="margin-bottom:14px"><h3 class="t-bat">Batting</h3>${tilesHtml("batting",me,BAT_TILES)}</section>`:""}
+  ${hasP?`<section class="panel" style="margin-bottom:14px"><h3 class="t-pit">Pitching</h3>${tilesHtml("pitching",me,PIT_TILES)}</section>`:""}
   ${lastLines(rows)}${cum}${myLog("batting",me.name,rows)}${myLog("pitching",me.name,rows)}`;
 };
 function drawMyPage(){
   const me=myPlayer(); if(!me||!$("#main"))return; lastW=Math.round($("#main").clientWidth);
   const gs=STATS.games, cats=gs.map(gameLabel), c=cumSeries(me.name);
-  const line=(host,series,o)=>{const h=$(host);if(h)drawLine(h,{cats,label:o.label,bridge:true,noLabels:host==="#m-avg",h:220,min:0,max:o.max,fmt:o.fmt,yfmt:o.yfmt,series})};
+  const line=(host,series,o)=>{const h=$(host);if(h)drawLine(h,{cats,label:o.label,bridge:true,h:220,min:0,max:o.max,fmt:o.fmt,yfmt:o.yfmt,series})};
   const pct={max:100,fmt:v=>v.toFixed(0)+"%",yfmt:v=>v+"%"};
-  line("#m-avg",[{name:"AVG",color:RED,vals:c.avg},{name:"OBP",color:BLUE,vals:c.obp,fmt:v=>fmt("OBP",v)}],{label:`${me.name}: AVG and OBP to date`,max:1,fmt:v=>fmt("AVG",v),yfmt:v=>fmt("AVG",v)});
+  line("#m-avg",[{name:"AVG",color:RED,vals:c.avg}],{label:`${me.name}: AVG to date`,max:1,fmt:v=>fmt("AVG",v),yfmt:v=>fmt("AVG",v)});
   line("#m-qab",[{name:"QAB%",color:RED,vals:c.qab}],{...pct,label:`${me.name}: QAB% to date`});
   line("#m-s",[{name:"S%",color:RED,vals:c.s}],{...pct,label:`${me.name}: strike rate to date`});
   line("#m-fps",[{name:"FPS%",color:RED,vals:c.fps}],{...pct,label:`${me.name}: first-pitch strike rate to date`});
