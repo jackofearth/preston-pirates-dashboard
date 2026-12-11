@@ -83,6 +83,8 @@ button,select{font:inherit;color:inherit}
 #plreq .row{display:flex;gap:10px;justify-content:center;margin-top:8px}
 .padm{font-size:15px;padding:5px 8px;margin-left:6px}
 #acct::backdrop{background:rgba(5,8,18,.72)}
+#acct #ac-logo{display:block;margin:0 auto 14px;height:101px;width:auto}
+#acct #ac-logo[hidden]{display:none}
 #acct h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
 #acct p{margin:0 0 6px;color:var(--muted);font-size:16px;line-height:1.4;overflow-wrap:anywhere}
 #acct #ac-who{color:var(--ink);font-weight:600}
@@ -282,7 +284,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
 </nav>
 <main id="main"><p class="err">Loading…</p></main>
 <footer id="foot"></footer>
-<dialog id="acct" aria-labelledby="ac-t"><h2 id="ac-t"></h2><p id="ac-who"></p><p id="ac-st"></p><div class="row" id="ac-row"></div></dialog>
+<dialog id="acct" aria-labelledby="ac-t"><img id="ac-logo" src="assets/logo-sm.png" alt="Preston Baseball Club Pirates crest" width="78" height="101" hidden><h2 id="ac-t"></h2><p id="ac-who"></p><p id="ac-st"></p><div class="row" id="ac-row"></div></dialog>
 <dialog id="namedlg" aria-labelledby="nm-t"><form method="dialog" id="nmform"><h2 id="nm-t">What's your name?</h2><p id="nm-p">So the team admin knows who is asking for access.</p>
 <input id="nm-in" name="n" maxlength="60" autocomplete="name" required aria-label="Your name" placeholder="First and last name"><p id="nm-err" role="alert" style="color:var(--bad);min-height:1.2em"></p>
 <div class="row"><button type="button" class="btn" data-act="nameskip">Not now</button><button type="submit" class="btn primary">Save</button></div></form></dialog>
@@ -1135,11 +1137,12 @@ const afterName=()=>{if(!ensurePlayer())welcome()};
 function initAuthUi(){
   const a=$("#auth");
   a.innerHTML=SESSION?'<button class="btn" data-act="account">Logged in</button>':'<button class="btn" data-act="login">Log in</button>';
-  if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>showCard("Team member?","","Log in to see player stats.",false,[["Not now","closeacct"],["Log in","login",1]]),700); }
+  if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>showCard("Be ye a pirate?","","Log in to see player stats.",false,[["Not now","closeacct"],["Log in","login",1]],false,true),700); }
   else if(needName())askName();
   else afterName();
 }
-function showCard(title,who,text,ok,buttons,stack){
+function showCard(title,who,text,ok,buttons,stack,logo){
+  $("#ac-logo").hidden=!logo;
   $("#ac-t").textContent=title; $("#ac-who").textContent=who||""; $("#ac-who").hidden=!who;
   const st=$("#ac-st"); st.textContent=text; st.className=ok?"ok":"";
   $("#ac-row").className="row"+(stack?" stack":"");
