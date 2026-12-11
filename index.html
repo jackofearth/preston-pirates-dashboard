@@ -73,6 +73,15 @@ button,select{font:inherit;color:inherit}
 #namedlg input,#plpick select{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #namedlg input:focus-visible,#plpick select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #namedlg .row,#plpick .row{display:flex;gap:10px;justify-content:center;margin-top:8px}
+#plreq{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(440px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#plreq::backdrop{background:rgba(5,8,18,.72)}
+#plreq h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
+#plreq p{margin:0 0 12px;color:var(--muted);font-size:16px}
+#plreq select,#plreq textarea{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#plreq textarea{margin-top:10px;resize:vertical}
+#plreq select:focus-visible,#plreq textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#plreq .row{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.padm{font-size:15px;padding:5px 8px;margin-left:6px}
 #acct::backdrop{background:rgba(5,8,18,.72)}
 #acct h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
 #acct p{margin:0 0 6px;color:var(--muted);font-size:16px;line-height:1.4;overflow-wrap:anywhere}
@@ -277,9 +286,14 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
 <dialog id="namedlg" aria-labelledby="nm-t"><form method="dialog" id="nmform"><h2 id="nm-t">What's your name?</h2><p id="nm-p">So the team admin knows who is asking for access.</p>
 <input id="nm-in" name="n" maxlength="60" autocomplete="name" required aria-label="Your name" placeholder="First and last name"><p id="nm-err" role="alert" style="color:var(--bad);min-height:1.2em"></p>
 <div class="row"><button type="button" class="btn" data-act="nameskip">Not now</button><button type="submit" class="btn primary">Save</button></div></form></dialog>
-<dialog id="plpick" aria-labelledby="pp-t"><form method="dialog" id="ppform"><h2 id="pp-t">Which player are you?</h2><p id="pp-p">So the Trends tab opens on your own stats.</p>
+<dialog id="plpick" aria-labelledby="pp-t"><form method="dialog" id="ppform"><h2 id="pp-t">Which player are you?</h2><p id="pp-p">This sets up your own stats page. You can only pick a player who isn't already linked to another account.</p>
 <select id="pp-sel" aria-label="Your player"></select><p id="pp-err" role="alert" style="color:var(--bad);min-height:1.2em"></p>
+<p style="margin:0 0 6px"><button type="button" class="linkbtn" data-act="pl-request">My player isn't listed or is already taken</button></p>
 <div class="row"><button type="button" class="btn" data-act="pl-none">I'm not a player</button><button type="button" class="btn" data-act="pl-later">Later</button><button type="submit" class="btn primary">Save</button></div></form></dialog>
+<dialog id="plreq" aria-labelledby="pr-t"><form method="dialog" id="prform"><h2 id="pr-t">Ask an admin to change your player</h2><p>Choose the player you should be. An admin will review it.</p>
+<select id="pr-sel" aria-label="Player you should be"></select>
+<textarea id="pr-note" maxlength="300" rows="2" placeholder="Anything the admin should know (optional)" aria-label="Note for the admin"></textarea><p id="pr-err" role="alert" style="color:var(--bad);min-height:1.2em;margin-top:8px"></p>
+<div class="row"><button type="button" class="btn" data-act="pl-req-cancel">Cancel</button><button type="submit" class="btn primary">Send request</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -919,7 +933,8 @@ document.addEventListener("click",e=>{
   const pg=e.target.closest("[data-pg]"); if(pg){lr.round+=Number(pg.dataset.pg);$("#res").innerHTML=resultsHtml();return}
 });
 document.addEventListener("change",e=>{
-  if(e.target.id==="ms-on"){ms.on=e.target.checked;$("#ms-layer").disabled=!ms.on;drawMyPage()}
+  if(e.target.classList&&e.target.classList.contains("padm")){adminRpc("admin_set_player",{target:e.target.dataset.id,new_player:e.target.value?Number(e.target.value):null},"Player updated.")}
+  else if(e.target.id==="ms-on"){ms.on=e.target.checked;$("#ms-layer").disabled=!ms.on;drawMyPage()}
   else if(e.target.id==="ms-layer"){ms.layer=e.target.value;drawMyPage()}
   else if(e.target.id==="rs"){lr.round=Number(e.target.value);$("#res").innerHTML=resultsHtml()}
   else if(e.target.id==="ts"){lr.team=e.target.value;$("#res").innerHTML=resultsHtml()}
@@ -965,6 +980,7 @@ async function loadData(){
     const bad=res.find(r=>r.error); if(bad)throw new Error(bad.error.message);
     const [players,season,games,totals,config]=res.map(r=>r.data);
     STATS=buildFullStats(O,{players,season,games,totals,config});
+    try{await loadClaimed();const rq=await SB.from("player_change_requests").select("id,requested_player_id,status,created_at,decided_at").eq("user_id",SESSION.user.id).order("created_at",{ascending:false}).limit(1);MY_REQ=rq.data&&rq.data[0]||null}catch(_){}
   }else STATS=O.stats;
   if(APPROVED&&PROFILE&&PROFILE.is_admin){await loadAdmin();TABS.push(["admin","Admin"])}
   GD=O.gameday; CFG=O.config; VEN=O.venues||{}; SNAPS=O.ladder_snapshots||{};
@@ -978,13 +994,17 @@ function toast(msg,opts={}){
   t.hidden=false; clearTimeout(toast.t);
   if(!opts.sticky)toast.t=setTimeout(()=>{t.hidden=true},9000);
 }
-let ADMIN_ROWS=[];
+let ADMIN_ROWS=[],REQS=[],CLAIMED=new Set(),MY_REQ=null;
+async function loadClaimed(){const r=await SB.rpc("claimed_players");if(!r.error)CLAIMED=new Set((r.data||[]).map(Number))}
 async function loadAdmin(){
   const r=await SB.from("profiles").select("id,email,display_name,approved,is_admin,blocked,created_at,player_id").order("created_at",{ascending:false});
   if(r.error)throw new Error("admin list: "+r.error.message);
   ADMIN_ROWS=r.data;
+  const q=await SB.from("player_change_requests").select("id,user_id,requested_player_id,note,created_at").eq("status","pending").order("created_at",{ascending:true});
+  REQS=q.error?[]:(q.data||[]);
+  const mine=ADMIN_ROWS.find(x=>x.id===(SESSION&&SESSION.user.id)); if(mine&&PROFILE&&mine.player_id!==PROFILE.player_id){PROFILE.player_id=mine.player_id}
 }
-const pendingCount=()=>ADMIN_ROWS.filter(p=>!p.approved&&!p.blocked).length;
+const pendingCount=()=>ADMIN_ROWS.filter(p=>!p.approved&&!p.blocked).length+REQS.length;
 function drawTabs(){
   normStats();
   $("#tablist").innerHTML=TABS.map(([id,l])=>locked(id)
@@ -999,14 +1019,25 @@ VIEWS.admin=()=>{
   const btn=p=>p.id===me||p.is_admin?"":p.approved?`<button class="btn" data-act="revoke" data-id="${p.id}">Remove access</button>`
     :p.blocked?`<button class="btn" data-act="approve" data-id="${p.id}">Restore access</button>`
     :`<button class="btn primary" data-act="approve" data-id="${p.id}">Approve</button>`;
-  const row=p=>`<li class="arow"><div class="who"><b>${esc(p.display_name||"No name given")}</b>${p.id===me?' <span class="muted">(you)</span>':""}${p.is_admin?' <span class="chip">admin</span>':""}<div class="muted small">${esc(p.email||"no email")} · joined ${fmtJoined(p.created_at)}${(()=>{const q=PLAYERS().find(x=>x.id===p.player_id);return q?" · player: "+esc(q.name):""})()}</div></div>${btn(p)}</li>`;
+  const holder=(pid,exceptId)=>{const h=ADMIN_ROWS.find(x=>x.player_id===pid&&x.id!==exceptId);return h?" – "+(h.display_name||h.email):""};
+  const psel=p=>p.approved?`<div class="small" style="margin-top:6px"><label class="muted">Player<select class="padm" data-id="${p.id}" aria-label="Player for ${esc(p.display_name||p.email||'this user')}"><option value="">No player</option>${PLAYERS().slice().sort((a,b)=>a.name.localeCompare(b.name)).map(q=>`<option value="${q.id}" ${q.id===p.player_id?"selected":""}>${esc(q.name)}${esc(holder(q.id,p.id))}</option>`).join("")}</select></label></div>`:"";
+  const row=p=>`<li class="arow"><div class="who"><b>${esc(p.display_name||"No name given")}</b>${p.id===me?' <span class="muted">(you)</span>':""}${p.is_admin?' <span class="chip">admin</span>':""}<div class="muted small">${esc(p.email||"no email")} · joined ${fmtJoined(p.created_at)}${(()=>{const q=PLAYERS().find(x=>x.id===p.player_id);return q?" · player: "+esc(q.name):""})()}</div>${psel(p)}</div>${btn(p)}</li>`;
   const pend=rows.filter(p=>!p.approved&&!p.blocked), ok=rows.filter(p=>p.approved), gone=rows.filter(p=>p.blocked);
+  const reqRow=r=>{const u=ADMIN_ROWS.find(x=>x.id===r.user_id),want=PLAYERS().find(x=>x.id===r.requested_player_id),cur=PLAYERS().find(x=>x.id===(u&&u.player_id)),h=ADMIN_ROWS.find(x=>x.player_id===r.requested_player_id&&x.id!==r.user_id);
+    return `<li class="arow"><div class="who"><b>${esc(u?(u.display_name||u.email):"Unknown user")}</b><div class="muted small">wants <b>${esc(want?want.name:"a player")}</b> (now ${cur?esc(cur.name):"no player"})${h?` · already linked to ${esc(h.display_name||h.email)}`:""}</div>${r.note?`<div class="muted small">“${esc(r.note)}”</div>`:""}</div><div style="display:flex;gap:8px;flex:none"><button class="btn" data-act="req-no" data-id="${r.id}">Decline</button><button class="btn primary" data-act="req-yes" data-id="${r.id}">Approve</button></div></li>`};
   return `<h2>Admin</h2><p class="sub">Only admins see this tab. People log in, then wait here for approval.</p>
+  ${REQS.length?`<section class="panel" style="margin-bottom:16px"><h3 class="ph">Player change requests (${REQS.length})</h3><ul class="alist">${REQS.map(reqRow).join("")}</ul></section>`:""}
   <section class="panel"><h3 class="ph">Waiting for approval (${pend.length})</h3>${pend.length?`<ul class="alist">${pend.map(row).join("")}</ul>`:'<p class="muted" style="margin:0">Nobody is waiting.</p>'}</section>
   <section class="panel" style="margin-top:16px"><h3 class="ph">Approved (${ok.length})</h3><ul class="alist">${ok.map(row).join("")}</ul></section>
   ${gone.length?`<section class="panel" style="margin-top:16px"><h3 class="ph">Removed (${gone.length})</h3><ul class="alist">${gone.map(row).join("")}</ul></section>`:""}
   <p style="margin-top:14px"><button class="btn" data-act="adminrefresh">Refresh list</button></p>`;
 };
+async function adminRpc(fn,args,okMsg){
+  const r=await SB.rpc(fn,args);
+  if(r.error){toast(esc(r.error.message));if(location.hash==="#admin")render();return false}
+  try{await loadAdmin();await loadClaimed()}catch(e){toast(esc(e.message));return false}
+  drawTabs(); if(location.hash==="#admin")render(); else if(location.hash==="#mypage")render(); toast(okMsg); return true;
+}
 async function adminSet(id,approved){
   const r=await SB.from("profiles").update({approved,blocked:!approved}).eq("id",id);
   if(r.error){toast("Couldn't save: "+esc(r.error.message));return}
@@ -1046,34 +1077,58 @@ function matchPlayer(name,ps){
 /*MATCH-END*/
 const PLAYERS=()=>STATS&&STATS.season?STATS.season.players.filter(p=>p.id!=null):[];
 const myPlayer=()=>PROFILE&&PROFILE.player_id!=null?PLAYERS().find(p=>p.id===PROFILE.player_id)||null:null;
+const freePlayers=()=>PLAYERS().filter(p=>!CLAIMED.has(p.id));
 const needsPlayer=()=>!!(SESSION&&APPROVED&&PROFILE&&!PROFILE.player_id&&!PROFILE.player_skipped&&PLAYERS().length);
 let PL_GUESS=null;
 async function savePlayer(id,skipped){
   const r=await SB.from("profiles").update({player_id:id,player_skipped:!!skipped}).eq("id",SESSION.user.id);
-  if(r.error){toast("Couldn't save: "+esc(r.error.message));return false}
+  if(r.error){
+    if(r.error.code==="23505"||/already|unique/i.test(r.error.message)){try{await loadClaimed()}catch(_){}toast("That player is already linked to another account. Pick someone else, or ask an admin.")}
+    else toast("Couldn't save: "+esc(r.error.message));
+    return false}
   PROFILE.player_id=id; PROFILE.player_skipped=!!skipped; drawTabs();
   if(location.hash==="#mypage")render();
   return true;
 }
 function openPicker(){
-  const cur=PROFILE&&PROFILE.player_id, ps=PLAYERS().slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const cur=PROFILE&&PROFILE.player_id, ps=freePlayers().sort((a,b)=>a.name.localeCompare(b.name));
   $("#pp-sel").innerHTML=(cur==null&&!(PL_GUESS)?'<option value="" disabled selected>Choose your name…</option>':"")+ps.map(p=>`<option value="${p.id}" ${(PL_GUESS?p.id===PL_GUESS.id:p.id===cur)?"selected":""}>${esc(p.name)}${p.number?" (#"+esc(p.number)+")":""}</option>`).join("");
-  $("#pp-err").textContent=""; if($("#acct").open)$("#acct").close();
+  $("#pp-err").textContent=ps.length?"":"Every player is already linked to an account. Ask an admin."; if($("#acct").open)$("#acct").close();
   setTimeout(()=>$("#plpick").showModal(),50);
 }
 // Returns true if it showed something to the person (so the normal welcome message is skipped).
 function ensurePlayer(){
   if(!needsPlayer()||seen("pp-player"))return false;
-  const m=matchPlayer(PROFILE.display_name,PLAYERS());
+  const mAll=matchPlayer(PROFILE.display_name,PLAYERS());
+  if(mAll.level!=="none"&&CLAIMED.has(mAll.p.id)){
+    PL_GUESS=null;
+    showCard("Already linked",mAll.p.name,"This player is already linked to another account. If that's you on a different login, ask an admin to move it.",false,[["Pick someone else","pl-pick"],["Ask an admin","pl-request",1]]);return true}
+  const m=matchPlayer(PROFILE.display_name,freePlayers());
   PL_GUESS=m.level==="none"?null:m.p;
-  if(m.level==="sure"){savePlayer(m.p.id,false).then(ok=>ok&&toast(`Matched you to ${esc(m.p.name)}. Trends will open on your stats.`,{action:"pl-pick",label:"Not you?"}));return true}
-  if(m.level==="likely"){showCard("Is this you?",m.p.name,"Your name looks like this player. Trends will open on their stats.",false,[["Pick someone else","pl-pick"],["Yes, that's me","pl-yes",1]]);return true}
+  if(m.level==="sure"){savePlayer(m.p.id,false).then(ok=>ok&&toast(`Matched you to ${esc(m.p.name)}.`,{action:"pl-request",label:"Not you?"}));return true}
+  if(m.level==="likely"){showCard("Is this you?",m.p.name,"Your name looks like this player.",false,[["Pick someone else","pl-pick"],["Yes, that's me","pl-yes",1]]);return true}
   openPicker(); return true;
 }
+function openRequest(){
+  const cur=PROFILE&&PROFILE.player_id, ps=PLAYERS().filter(p=>p.id!==cur).sort((a,b)=>a.name.localeCompare(b.name));
+  $("#pr-sel").innerHTML='<option value="" disabled selected>Choose the player you should be…</option>'+ps.map(p=>`<option value="${p.id}">${esc(p.name)}${p.number?" (#"+esc(p.number)+")":""}${CLAIMED.has(p.id)?" – linked to another account":""}</option>`).join("");
+  $("#pr-note").value=""; $("#pr-err").textContent="";
+  if($("#acct").open)$("#acct").close(); if($("#plpick").open)$("#plpick").close();
+  setTimeout(()=>$("#plreq").showModal(),50);
+}
+$("#prform").addEventListener("submit",async e=>{
+  e.preventDefault(); const v=$("#pr-sel").value;
+  if(!v){$("#pr-err").textContent="Please choose a player.";return}
+  const note=$("#pr-note").value.trim()||null;
+  const r=await SB.from("player_change_requests").insert({user_id:SESSION.user.id,requested_player_id:Number(v),note});
+  if(r.error){$("#pr-err").textContent=r.error.code==="23505"?"You already have a request waiting.":"Couldn't send: "+r.error.message;return}
+  MY_REQ={requested_player_id:Number(v),status:"pending",created_at:new Date().toISOString()};
+  $("#plreq").close(); toast("Request sent. An admin will see it on their Admin tab.");
+});
 $("#ppform").addEventListener("submit",async e=>{
   e.preventDefault(); const v=$("#pp-sel").value;
   if(!v){$("#pp-err").textContent="Please choose your name, or tap I'm not a player.";return}
-  if(await savePlayer(Number(v),false)){$("#plpick").close();toast(`Trends will open on ${esc(myPlayer().name)}.`)}
+  if(await savePlayer(Number(v),false)){$("#plpick").close();toast(`You're set up as ${esc(myPlayer().name)}.`)}
 });
 const afterName=()=>{if(!ensurePlayer())welcome()};
 
@@ -1092,9 +1147,10 @@ function showCard(title,who,text,ok,buttons,stack){
   $("#toast").hidden=true; const d=$("#acct"); if(!d.open)d.showModal();
 }
 const who=()=>(PROFILE&&PROFILE.display_name?PROFILE.display_name+" · ":"")+SESSION.user.email+(PROFILE&&PROFILE.is_admin?" (admin)":"");
+const reqLine=()=>!MY_REQ?"":MY_REQ.status==="pending"?" Your player change request is waiting for an admin.":MY_REQ.status==="declined"&&Date.now()-new Date(MY_REQ.decided_at||MY_REQ.created_at)<14*864e5?" Your last player change request was declined.":"";
 const accountCard=()=>showCard("You're logged in",who(),
-  APPROVED?"Full access: all tabs and player stats.":PROFILE&&PROFILE.blocked?"Your access has been removed by the team admin. You can see the overview only.":"Waiting for approval from the team admin. Until then you can see the overview only.",
-  APPROVED,[["Log out","logout"],...(APPROVED&&PLAYERS().length?[[myPlayer()?"Change my player":"Pick my player","pl-pick"]]:[]),["Close","closeacct",1]]);
+  APPROVED?"Full access: all tabs and player stats."+reqLine():PROFILE&&PROFILE.blocked?"Your access has been removed by the team admin. You can see the overview only.":"Waiting for approval from the team admin. Until then you can see the overview only.",
+  APPROVED,[["Log out","logout"],...(APPROVED&&PLAYERS().length?(myPlayer()?(PROFILE.is_admin||(MY_REQ&&MY_REQ.status==="pending")?[]:[["Request a player change","pl-request"]]):[["Pick my player","pl-pick"]]):[]),["Close","closeacct",1]]);
 const needName=()=>SESSION&&PROFILE&&!PROFILE.display_name&&!PROFILE.blocked;
 function askName(){
   if(seen("pp-name"))return afterName();
@@ -1124,10 +1180,14 @@ document.addEventListener("click",e=>{
   else if(act==="closeacct")$("#acct").close();
   else if(act==="nameskip")$("#namedlg").close();
   else if(act==="dismiss")$("#toast").hidden=true;
-  else if(act==="pl-yes"){$("#acct").close();if(PL_GUESS)savePlayer(PL_GUESS.id,false).then(ok=>ok&&toast(`Trends will open on ${esc(PL_GUESS.name)}.`))}
+  else if(act==="pl-yes"){$("#acct").close();if(PL_GUESS)savePlayer(PL_GUESS.id,false).then(ok=>ok&&toast(`You're set up as ${esc(PL_GUESS.name)}.`))}
   else if(act==="pl-pick")openPicker();
+  else if(act==="pl-request"){const run=async()=>{try{await loadClaimed()}catch(_){}openRequest()};run()}
+  else if(act==="pl-req-cancel")$("#plreq").close();
+  else if(act==="req-yes")adminRpc("decide_player_request",{request_id:b.dataset.id,approve:true},"Approved. Their player updates the next time they open the page.");
+  else if(act==="req-no")adminRpc("decide_player_request",{request_id:b.dataset.id,approve:false},"Declined.");
   else if(act==="pl-later")$("#plpick").close();
-  else if(act==="pl-none"){$("#plpick").close();$("#acct").open&&$("#acct").close();savePlayer(null,true).then(ok=>ok&&toast("Okay. Trends will open on the first player. You can pick one later from Logged in."))}
+  else if(act==="pl-none"){$("#plpick").close();$("#acct").open&&$("#acct").close();savePlayer(null,true).then(ok=>ok&&toast("Okay. You can pick a player later from Logged in."))}
   else if(act==="logout")signOut();
   else if(act==="approve")adminSet(b.dataset.id,true);
   else if(act==="revoke"){revokeId=b.dataset.id;const p=ADMIN_ROWS.find(x=>x.id===revokeId);showCard("Remove access?",p?(p.display_name||p.email):"","They'll see the overview only, with a note that their access was removed. You can restore it later.",false,[["Cancel","closeacct"],["Remove access","revokeyes",1]])}
