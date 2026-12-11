@@ -35,3 +35,13 @@ Settings → Pages → Deploy from a branch → `main` / root.
 ```
 python3 -m http.server
 ```
+
+## Pipeline safety checks
+
+`scripts/verify_pipeline.py` runs inside every hourly refresh:
+
+- `--self-test` feeds the checks deliberately broken data and fails unless each break is caught.
+- `--pre` runs before anything is uploaded: team totals must equal the sum of the players, batting averages must match hits/at-bats, no game or player may go missing, GameDay must have fixtures and a ladder, and nothing may shrink compared with what the site serves now. A failure stops the upload, so the site keeps the last good data.
+- `--post` runs after the upload: it reads Supabase back and confirms every row equals what was built, and that no individual player stats leaked into the public overview.
+
+A failing refresh feeds the existing "failed 6 times in a row" alert issue.
