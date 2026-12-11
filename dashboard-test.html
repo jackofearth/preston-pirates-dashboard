@@ -808,7 +808,7 @@ async function loadData(){
   if(ov.error)throw new Error("overview: "+ov.error.message);
   const O=ov.data.data;
   if(SESSION){
-    const pr=await SB.from("profiles").select("email,approved,is_admin,display_name").eq("id",SESSION.user.id).maybeSingle();
+    const pr=await SB.from("profiles").select("email,approved,is_admin,display_name,blocked").eq("id",SESSION.user.id).maybeSingle();
     PROFILE=pr.data; APPROVED=!!(PROFILE&&PROFILE.approved);
   }
   if(APPROVED){
@@ -832,48 +832,52 @@ function toast(msg,opts={}){
 }
 let ADMIN_ROWS=[];
 async function loadAdmin(){
-  const r=await SB.from("profiles").select("id,email,display_name,approved,is_admin,created_at").order("created_at",{ascending:false});
+  const r=await SB.from("profiles").select("id,email,display_name,approved,is_admin,blocked,created_at").order("created_at",{ascending:false});
   if(r.error)throw new Error("admin list: "+r.error.message);
   ADMIN_ROWS=r.data;
 }
-const pendingCount=()=>ADMIN_ROWS.filter(p=>!p.approved).length;
+const pendingCount=()=>ADMIN_ROWS.filter(p=>!p.approved&&!p.blocked).length;
 function drawTabs(){
   $("#tablist").innerHTML=TABS.map(([id,l])=>locked(id)
-    ?`<button class="tab locked" role="tab" data-t="${id}" aria-selected="false" aria-disabled="true" title="${SESSION?"Unlocks when your account is approved":"Log in to see this"}">${l}${LOCK}</button>`
+    ?`<button class="tab locked" role="tab" data-t="${id}" aria-selected="false" aria-disabled="true" title="${SESSION?(PROFILE&&PROFILE.blocked?"Your access has been removed":"Unlocks when your account is approved"):"Log in to see this"}">${l}${LOCK}</button>`
     :`<button class="tab" role="tab" data-t="${id}" aria-selected="false">${l}${id==="admin"&&pendingCount()?`<span class="badge" aria-label="${pendingCount()} waiting">${pendingCount()}</span>`:""}</button>`).join("");
   const cur=(location.hash||"#overview").slice(1);
   $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===cur||(!TABS.find(t=>t[0]===cur)&&b.dataset.t==="overview")));
 }
 const fmtJoined=iso=>{const d=new Date(iso);return `${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
 VIEWS.admin=()=>{
-  const me=SESSION.user.id, rows=[...ADMIN_ROWS].sort((a,b)=>(a.approved-b.approved)||String(b.created_at).localeCompare(String(a.created_at)));
-  const row=p=>`<li class="arow"><div class="who"><b>${esc(p.display_name||"No name given")}</b>${p.id===me?' <span class="muted">(you)</span>':""}${p.is_admin?' <span class="chip">admin</span>':""}<div class="muted small">${esc(p.email||"no email")} · joined ${fmtJoined(p.created_at)}</div></div>
-    ${p.id===me||p.is_admin?"":p.approved?`<button class="btn" data-act="revoke" data-id="${p.id}">Remove access</button>`:`<button class="btn primary" data-act="approve" data-id="${p.id}">Approve</button>`}</li>`;
-  const pend=rows.filter(p=>!p.approved), ok=rows.filter(p=>p.approved);
+  const me=SESSION.user.id, rows=[...ADMIN_ROWS].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  const btn=p=>p.id===me||p.is_admin?"":p.approved?`<button class="btn" data-act="revoke" data-id="${p.id}">Remove access</button>`
+    :p.blocked?`<button class="btn" data-act="approve" data-id="${p.id}">Restore access</button>`
+    :`<button class="btn primary" data-act="approve" data-id="${p.id}">Approve</button>`;
+  const row=p=>`<li class="arow"><div class="who"><b>${esc(p.display_name||"No name given")}</b>${p.id===me?' <span class="muted">(you)</span>':""}${p.is_admin?' <span class="chip">admin</span>':""}<div class="muted small">${esc(p.email||"no email")} · joined ${fmtJoined(p.created_at)}</div></div>${btn(p)}</li>`;
+  const pend=rows.filter(p=>!p.approved&&!p.blocked), ok=rows.filter(p=>p.approved), gone=rows.filter(p=>p.blocked);
   return `<h2>Admin</h2><p class="sub">Only admins see this tab. People log in, then wait here for approval.</p>
   <section class="panel"><h3 class="ph">Waiting for approval (${pend.length})</h3>${pend.length?`<ul class="alist">${pend.map(row).join("")}</ul>`:'<p class="muted" style="margin:0">Nobody is waiting.</p>'}</section>
   <section class="panel" style="margin-top:16px"><h3 class="ph">Approved (${ok.length})</h3><ul class="alist">${ok.map(row).join("")}</ul></section>
+  ${gone.length?`<section class="panel" style="margin-top:16px"><h3 class="ph">Removed (${gone.length})</h3><ul class="alist">${gone.map(row).join("")}</ul></section>`:""}
   <p style="margin-top:14px"><button class="btn" data-act="adminrefresh">Refresh list</button></p>`;
 };
 async function adminSet(id,approved){
-  const r=await SB.from("profiles").update({approved}).eq("id",id);
+  const r=await SB.from("profiles").update({approved,blocked:!approved}).eq("id",id);
   if(r.error){toast("Couldn't save: "+esc(r.error.message));return}
   try{await loadAdmin()}catch(e){toast(esc(e.message));return}
   drawTabs(); if(location.hash==="#admin")render();
-  toast(approved?"Approved. They'll see everything next time they open or reload the page.":"Access removed.");
+  toast(approved?"Access given. They'll see everything next time they open or reload the page.":"Access removed. They now see a message saying so.");
 }
 let revokeId=null;
 const locked=id=>!APPROVED&&id!=="overview";
 const LOCK='<svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
 const lockedToast=name=>SESSION
-  ?showCard(`${name} is locked`,"","It unlocks once the team admin approves your account.",false,[["Close","closeacct",1]])
+  ?showCard(`${name} is locked`,"",PROFILE&&PROFILE.blocked?"Your access has been removed by the team admin.":"It unlocks once the team admin approves your account.",false,[["Close","closeacct",1]])
   :showCard(`Log in to see ${name}`,"","Player stats are for Preston Pirates team members.",false,[["Close","closeacct"],["Log in","login",1]]);
 const seen=k=>{try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,"1")}catch(_){}return false};
 function initAuthUi(){
   const a=$("#auth");
   a.innerHTML=SESSION?'<button class="btn" data-act="account">Logged in</button>':'<button class="btn" data-act="login">Log in</button>';
-  if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>toast("Team member? Log in to see player stats.",{action:"login",label:"Log in",sticky:true}),1200); }
-  else{ if(!seen("pp-welcome"))welcomeToast(); askName(); }
+  if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>showCard("Team member?","","Log in to see player stats.",false,[["Not now","closeacct"],["Log in","login",1]]),700); }
+  else if(needName())askName();
+  else welcome();
 }
 function showCard(title,who,text,ok,buttons,stack){
   $("#ac-t").textContent=title; $("#ac-who").textContent=who||""; $("#ac-who").hidden=!who;
@@ -884,11 +888,17 @@ function showCard(title,who,text,ok,buttons,stack){
 }
 const who=()=>(PROFILE&&PROFILE.display_name?PROFILE.display_name+" · ":"")+SESSION.user.email+(PROFILE&&PROFILE.is_admin?" (admin)":"");
 const accountCard=()=>showCard("You're logged in",who(),
-  APPROVED?"Full access: all tabs and player stats.":"Waiting for approval from the team admin. Until then you can see the overview only.",
+  APPROVED?"Full access: all tabs and player stats.":PROFILE&&PROFILE.blocked?"Your access has been removed by the team admin. You can see the overview only.":"Waiting for approval from the team admin. Until then you can see the overview only.",
   APPROVED,[["Log out","logout"],["Close","closeacct",1]]);
+const needName=()=>SESSION&&PROFILE&&!PROFILE.display_name&&!PROFILE.blocked;
 function askName(){
-  if(!SESSION||!PROFILE||PROFILE.display_name||seen("pp-name"))return;
+  if(seen("pp-name"))return welcome();
   setTimeout(()=>{$("#nm-in").value="";$("#nm-err").textContent="";$("#namedlg").showModal();$("#nm-in").focus()},500);
+}
+$("#namedlg").addEventListener("close",()=>welcome());   // after Save or Not now, show the status card
+function welcome(){
+  if(!SESSION||seen("pp-welcome"))return;
+  if(APPROVED)toast(`Logged in as ${esc(SESSION.user.email)}.`); else accountCard();
 }
 $("#nmform").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -896,9 +906,8 @@ $("#nmform").addEventListener("submit",async e=>{
   if(!v){$("#nm-err").textContent="Please enter your name.";return}
   const r=await SB.from("profiles").update({display_name:v}).eq("id",SESSION.user.id);
   if(r.error){$("#nm-err").textContent="Couldn't save: "+r.error.message;return}
-  PROFILE.display_name=v; $("#namedlg").close(); toast("Thanks, saved.");
+  PROFILE.display_name=v; $("#namedlg").close();
 });
-const welcomeToast=()=>toast(APPROVED?`Logged in as ${esc(SESSION.user.email)}.`:"Logged in. Your account is waiting for approval.");
 $("#acct").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]"); if(!b)return;
@@ -912,7 +921,7 @@ document.addEventListener("click",e=>{
   else if(act==="dismiss")$("#toast").hidden=true;
   else if(act==="logout")signOut();
   else if(act==="approve")adminSet(b.dataset.id,true);
-  else if(act==="revoke"){revokeId=b.dataset.id;const p=ADMIN_ROWS.find(x=>x.id===revokeId);showCard("Remove access?",p?(p.display_name||p.email):"","They'll go back to seeing the overview only. You can approve them again later.",false,[["Cancel","closeacct"],["Remove access","revokeyes",1]])}
+  else if(act==="revoke"){revokeId=b.dataset.id;const p=ADMIN_ROWS.find(x=>x.id===revokeId);showCard("Remove access?",p?(p.display_name||p.email):"","They'll see the overview only, with a note that their access was removed. You can restore it later.",false,[["Cancel","closeacct"],["Remove access","revokeyes",1]])}
   else if(act==="revokeyes"){$("#acct").close();adminSet(revokeId,false)}
   else if(act==="adminrefresh"){loadAdmin().then(()=>{drawTabs();render()}).catch(e=>toast(esc(e.message)))}
 });
