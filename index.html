@@ -138,6 +138,7 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 
 /* ---------- stat figures ---------- */
 .panel h3.ph{font-size:30px;line-height:1.1;margin-bottom:12px}
+.panel.accent h3.ph{margin-bottom:20px}
 .figs.five{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
 .fig b{display:block;font:700 30px/1 var(--font-head)}
@@ -287,7 +288,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
      data/gameday.json   GameDay fixtures, results, ladder (scripts/scrape_gameday.py)
      data/config.json    team name + washed-out rounds
    ============================================================ */
-const TABS=[["overview","Overview"],["mypage","My stats"],["leaders","Leaders"],["ladder","Ladder & results"]];
+const TABS=[["overview","Team Overview"],["mypage","My stats"],["leaders","Leaders"],["ladder","Ladder & results"]];
 const RED="#f0474e", BLUE="#6a8de6";
 let STATS, GD, CFG;
 
@@ -692,7 +693,7 @@ function trendsPitching(){
     <section class="panel"><h3 class="t-pit">Strike Rate (S%)</h3><div id="c-strike"></div></section>
     <section class="panel"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><div id="c-fps"></div></section>
   </div>
-  <section class="panel" style="margin-top:14px"><h3 class="t-pit">Fielding Independent Pitching (FIP) <span class="muted small" style="font-weight:500">lower is better</span></h3><div id="c-fip"></div></section>`;
+  <section class="panel" style="margin-top:14px"><h3 class="t-pit">Fielding Independent Pitching (FIP)</h3><div id="c-fip"></div></section>`;
 }
 const ipDec=ip=>{const w=Math.floor(ip||0);return w+Math.round(((ip||0)-w)*10)/3};
 function pitchChart(host,key,o,who,layer){
@@ -718,10 +719,8 @@ function drawPitching(){
 function trendsBatting(){
   return `<h2>Batting by game</h2>
   ${trToggle()}
-  <div class="grid g2">
-    <section class="panel"><h3>Runs scored and allowed</h3><div id="c-runs"></div></section>
-    <section class="panel"><h3 class="t-bat">Team batting</h3><div id="c-team"></div></section>
-  </div>`;
+  <section class="panel"><h3>Runs scored and allowed</h3><div id="c-runs"></div></section>
+  <section class="panel" style="margin-top:14px"><h3 class="t-bat">Team batting</h3><div id="c-team"></div></section>`;
 }
 function drawTrends(){
   if(tr.mode==="pitching"){drawPitching();return}
