@@ -158,6 +158,11 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 
 /* ---------- tables ---------- */
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.pick{font-size:16px;font-weight:600;padding:11px 14px;border:2px solid var(--navy);border-radius:10px;background:var(--surface);min-width:min(280px,100%);cursor:pointer}
+.pick:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.pick optgroup{font-style:normal;color:var(--muted)}
+.pick option{font-weight:500;background:var(--card)}
+.pick option.team{background:#273a63;color:#fff;font-weight:700}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:var(--card);border:0;padding:8px 14px;cursor:pointer;font-weight:500;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--line)}
@@ -668,38 +673,41 @@ VIEWS.trends=()=>tr.mode==="pitching"?trendsPitching():trendsBatting();
 function trendsPitching(){
   const names=trendPitchers();
   if(!tr.pitcher){const me=myPlayer();tr.pitcher=me&&names.includes(me.name)?me.name:"Whole team"}
-  const opt=n=>`<option ${n===tr.pitcher?"selected":""}>${esc(n)}</option>`;
-  return `<h2>Pitching by game</h2><p class="sub">Each point is one game. The line joins the games the pitcher threw in.</p>
+  const opt=(n,c)=>`<option ${c?`class="${c}" `:""}${n===tr.pitcher?"selected":""}>${esc(n)}</option>`;
+  return `<h2>Pitching by game</h2>
   ${trToggle()}
-  <div class="toolbar"><select id="ppl" aria-label="Pitcher">${opt("Whole team")}${names.map(opt).join("")}</select></div>
+  <div class="toolbar"><select id="ppl" class="pick" aria-label="Pitcher"><optgroup label="Team">${opt("Whole team","team")}</optgroup><optgroup label="Pitchers">${names.map(n=>opt(n)).join("")}</optgroup></select></div>
   <div class="grid g2">
-    <section class="panel"><h3>Strikes thrown</h3><p class="muted small" style="margin:0 0 8px">Out of every 100 pitches, how many were strikes.</p><div id="c-strike"></div></section>
-    <section class="panel"><h3>First-pitch strikes</h3><p class="muted small" style="margin:0 0 8px">How often the first pitch to a batter was a strike. Getting ahead early.</p><div id="c-fps"></div></section>
+    <section class="panel"><h3>Strike Rate (S%)</h3><div id="c-strike"></div></section>
+    <section class="panel"><h3>First-Pitch Strike Rate (FPS%)</h3><div id="c-fps"></div></section>
   </div>
-  <section class="panel" style="margin-top:14px"><h3>Strikeouts for every walk</h3><p class="muted small" style="margin:0 0 8px">Above 1 means more strikeouts than walks. A game with no walks has no dot, because you can't divide by zero.</p><div id="c-kbb"></div></section>
-  <p class="muted small">A game with only a few batters faced can swing a lot. Hover or tap a dot to see how many batters were faced.</p>`;
+  <section class="panel" style="margin-top:14px"><h3>Fielding Independent Pitching (FIP)</h3><div id="c-fip"></div></section>
+  <p class="muted small">Small samples swing a lot. Hover or tap a dot for batters faced and innings pitched. A pitcher's FIP is only shown for games where they threw at least one full inning, and a tiny negative FIP is shown as 0.</p>`;
 }
+const ipDec=ip=>{const w=Math.floor(ip||0);return w+Math.round(((ip||0)-w)*10)/3};
 function drawPitching(){
   lastW=Math.round($("#main").clientWidth);
   const gs=STATS.games, cats=gs.map(gameLabel), team=tr.pitcher==="Whole team";
   const rowOf=g=>team?{pitching:g.totals.pitching}:g.players.find(x=>x.name===tr.pitcher&&(x.pitching.BF||0)>0);
   const chart=(host,key,o)=>{
-    const val=r=>{const v=r&&r.pitching[key];return v==null?null:v};
+    const val=r=>{if(!r)return null;const v=r.pitching[key];if(v==null||!isFinite(v))return null;if(key==="FIP"&&ipDec(r.pitching.IP)<1)return null;return key==="FIP"?Math.max(0,v):v};
     const series=[{name:team?"Team":tr.pitcher,color:RED,vals:gs.map(g=>val(rowOf(g)))}];
     if(!team)series.push({name:"Team",color:BLUE,vals:gs.map(g=>val({pitching:g.totals.pitching}))});
-    drawLine($(host),{cats,label:`${team?"Team":tr.pitcher}: ${o.label} per game`,bridge:true,h:240,series,min:0,max:o.max,fmt:o.fmt,yfmt:o.yfmt,
-      note:i=>{const r=rowOf(gs[i]);if(!r)return "";const b=r.pitching.BF,w=r.pitching.BB||0,k=r.pitching.SO||0;
-        return `<div class="muted small" style="margin-top:4px">${b} batters faced${key==="K/BB"&&w===0&&k>0?`, no walks (${k} strikeouts)`:""}</div>`}});
+    const all=series.flatMap(s=>s.vals).filter(v=>v!=null);
+    const lim=key==="FIP"?{min:0,max:Math.max(8,Math.ceil(Math.max(...all,0)/4)*4)}:{min:0,max:o.max};
+    drawLine($(host),{cats,label:`${team?"Team":tr.pitcher}: ${o.label} per game`,bridge:true,h:240,series,...lim,fmt:o.fmt,yfmt:o.yfmt,
+      note:i=>{const r=rowOf(gs[i]);if(!r)return "";const b=r.pitching.BF,ip=r.pitching.IP;
+        return `<div class="muted small" style="margin-top:4px">${b} batters faced, ${fmt("IP",ip)} IP${key==="FIP"&&val(r)==null&&ip!=null?" (under 1 inning, FIP not shown)":""}</div>`}});
   };
   const pct={max:100,fmt:v=>v.toFixed(0)+"%",yfmt:v=>v+"%"};
-  chart("#c-strike","S%",{...pct,label:"strike percentage"});
-  chart("#c-fps","FPS%",{...pct,label:"first-pitch strike percentage"});
-  chart("#c-kbb","K/BB",{label:"strikeouts per walk",fmt:v=>v.toFixed(1),yfmt:v=>v});
+  chart("#c-strike","S%",{...pct,label:"strike rate"});
+  chart("#c-fps","FPS%",{...pct,label:"first-pitch strike rate"});
+  chart("#c-fip","FIP",{label:"FIP",fmt:v=>v.toFixed(2),yfmt:v=>v});
 }
 function trendsBatting(){
   const names=battingPlayers().map(p=>p.name).sort();
   if(!tr.player){const me=myPlayer();tr.player=me&&names.includes(me.name)?me.name:(names.includes("Andrew Hart")?"Andrew Hart":names[0])}
-  return `<h2>Game by game</h2><p class="sub">Each point is one game.</p>
+  return `<h2>Batting by game</h2>
   ${trToggle()}
   <div class="grid g2">
     <section class="panel"><h3>Runs scored and allowed</h3><div id="c-runs"></div></section>
