@@ -1,6 +1,6 @@
 # Preston Pirates dashboard
 
-Stats, leaders, game-by-game trends, fixtures and ladder for the Preston Pirates (VSBL Regional North East 2026/27). A static site on GitHub Pages. `index.html` reads everything from Supabase: the Overview is public, the other tabs need an approved Google or Apple login (see `Resources/Dev Learning/Supabase.md` in Jack's vault for the setup and decisions). **Player stats are not stored in this repo**: the raw GameChanger CSVs live in a private Supabase table (`private_csv`), and the stats built from them go straight to Supabase.
+Team overview and trends, a personal My stats page, leaders, season stats, fixtures and ladder for the Preston Pirates (VSBL Regional North East 2026/27). A static site on GitHub Pages. `index.html` reads everything from Supabase: the Team Overview (including its team-level Trends) is public, the other tabs need an approved Google or Apple login (see `Resources/Dev Learning/Supabase.md` in Jack's vault for the setup and decisions). **Player stats are not stored in this repo**: the raw GameChanger CSVs live in a private Supabase table (`private_csv`), and the stats built from them go straight to Supabase.
 
 ## Adding a new game (GameChanger stats)
 
@@ -22,7 +22,7 @@ The scraper reads the match list GameDay embeds in the page (`var matches = [...
 
 ## Overview page notes
 
-- **Next game rolls over 3 hours after the start time** (`GAME_HOURS` in `index.html`). Until GameDay has the score, the Last game panel says "Result pending"; the record and ladder only change when GameDay has the result.
+- **Next game rolls over 3 hours after the start time** (`GAME_HOURS` in `index.html`). Once a game's GameChanger file is added, Last game shows that score straight away, labelled "score from GameChanger, not yet on GameDay" (before the file is in it says "Result pending"), and the record counts it. GameDay's own score replaces it as soon as GameDay posts one, even if it differs. The ladder only changes when GameDay has the result.
 - **Forecast** on the next-game card comes straight from the browser to [Open-Meteo](https://open-meteo.com/) (free, no key, about 16 days ahead). It uses the venue coordinates from `data/venues.json`. Rain is the total from 12 hours before the start to halfway through a 2-hour game. If the request fails the forecast is simply hidden.
 - Last game shows that game's team AVG, QAB%, FIP and S% from its `gameN.csv`.
 
@@ -45,3 +45,7 @@ python3 -m http.server
 - `--post` runs after the upload: it reads Supabase back and confirms every row equals what was built, and that no individual player stats leaked into the public overview.
 
 A failing refresh feeds the existing "failed 6 times in a row" alert issue.
+
+## Logins and player links
+
+Google or Apple login, then an admin approves each person (Admin tab). Each approved account can link to one player, and each player can be linked to only one account (a unique index in the database). The first link is free (auto-match, confirm or pick; players already linked elsewhere are skipped). After that only an admin can change it: the person uses "Request a player change" and the admin approves or declines on the Admin tab, or sets the player directly. Supabase holds the rules (`profiles`, `player_change_requests`, and the functions `claimed_players`, `decide_player_request`, `admin_set_player`); the website only calls them. Details are in Jack's vault: `Areas/Sport/Baseball/team dashboard/Logins and My stats.md`.
