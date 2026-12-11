@@ -1,7 +1,7 @@
 {
  "competition": "Regional North East",
  "season": "2026/2027 Summer",
- "uploaded": "Thu 10-Dec-2026 16:08:00",
+ "uploaded": "Fri 11-Dec-2026 11:52:35",
  "source": "GameDay",
  "matches": [
   {
@@ -466,17 +466,6 @@
   {
    "date": "2026-12-13",
    "time": "1:30 PM",
-   "home": "Malvern Blue",
-   "away": "South East Warriors",
-   "home_score": null,
-   "away_score": null,
-   "venue": "Wadsworth Field",
-   "status": "upcoming",
-   "round": 11
-  },
-  {
-   "date": "2026-12-13",
-   "time": "1:30 PM",
    "home": "Waverley Red",
    "away": "Waverley Black",
    "home_score": null,
@@ -493,6 +482,17 @@
    "home_score": null,
    "away_score": null,
    "venue": "Campbell Street Reserve",
+   "status": "upcoming",
+   "round": 11
+  },
+  {
+   "date": "2026-12-13",
+   "time": "4:00 PM",
+   "home": "Malvern Blue",
+   "away": "South East Warriors",
+   "home_score": null,
+   "away_score": null,
+   "venue": "Wadsworth Field",
    "status": "upcoming",
    "round": 11
   },
