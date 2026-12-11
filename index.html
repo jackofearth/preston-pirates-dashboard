@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Preston Pirates</title>
+<meta name="robots" content="noindex">
 <meta name="description" content="Preston Pirates stats, fixtures and ladder, VSBL Regional North East 2026/27.">
 <meta name="theme-color" content="#0e1426">
 <link rel="icon" href="assets/logo-sm.png">
@@ -47,6 +48,41 @@ button,select{font:inherit;color:inherit}
 .masthead img{width:64px;height:auto;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .masthead h1{margin:0;font:700 clamp(34px,8vw,52px)/.95 var(--font-head);letter-spacing:.01em}
 .masthead p{margin:4px 0 0;color:#c8cde0;font-size:17px}
+#auth{flex:none;margin-left:14px}
+#auth .btn{padding:8px 14px;font-size:14px;background:var(--red);border-color:var(--red);color:#fff}
+#auth .btn:hover{filter:brightness(1.1)}
+.btn.g-btn,.btn.a-btn{display:flex;align-items:center;justify-content:center;gap:12px;height:44px;padding:0 14px;border-radius:4px;font:500 15px/1 Roboto,Arial,sans-serif}
+.btn.g-btn{background:#131314;color:#e3e3e3;border:1px solid #8e918f}
+.btn.a-btn{background:#fff;color:#000;border:1px solid #fff}
+.btn.g-btn:hover{background:#1f1f21}.btn.a-btn:hover{background:#ececec}
+#ac-row.stack{flex-direction:column}
+#ac-row.stack .btn{width:100%}
+.alist{list-style:none;margin:0;padding:0}
+.arow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.arow:first-child{border-top:0}.arow .who{min-width:0;overflow-wrap:anywhere}
+.badge{display:inline-block;min-width:1.2em;margin-left:7px;padding:2px 6px;border-radius:999px;background:var(--red);color:#fff;font:700 13px/1.2 var(--font-body);text-align:center;vertical-align:2px}
+.btn{font:600 15px var(--font-body);padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,#toast button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#acct{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#namedlg{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:28px 28px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#namedlg::backdrop{background:rgba(5,8,18,.72)}
+#namedlg h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
+#namedlg p{margin:0 0 12px;color:var(--muted);font-size:16px}
+#namedlg input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#namedlg input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#namedlg .row{display:flex;gap:10px;justify-content:center;margin-top:8px}
+#acct::backdrop{background:rgba(5,8,18,.72)}
+#acct h2{margin:0 0 10px;font:700 30px/1.1 var(--font-head)}
+#acct p{margin:0 0 6px;color:var(--muted);font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+#acct #ac-who{color:var(--ink);font-weight:600}
+#acct #ac-st.ok{color:var(--good)}
+#acct .row{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.45);max-width:min(520px,calc(100vw - 24px));font-size:15px}
+#toast[hidden]{display:none}
+#toast button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;padding:6px 10px}
+#toast .go{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+@media (prefers-reduced-motion:no-preference){#toast{animation:tin .25s ease-out}@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}}
 .record{margin-left:auto;text-align:right;flex:none}
 .record b{display:block;font:700 clamp(30px,7vw,44px)/1 var(--font-head)}
 .record span{font-size:15px;color:#c8cde0}
@@ -57,6 +93,9 @@ button,select{font:inherit;color:inherit}
 .tabs-in::-webkit-scrollbar{display:none}
 .tab{background:none;border:0;padding:13px 12px;font:600 19px/1 var(--font-head);letter-spacing:.02em;color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
 .tab:hover{color:var(--ink)}
+.tab.locked{opacity:.5;cursor:not-allowed}
+.tab.locked:hover{color:var(--muted)}
+.tab .lk{width:.7em;height:.7em;margin-left:6px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:2}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--red)}
 
 main{max-width:1080px;margin:0 auto;padding:18px var(--gutter) 56px}
@@ -207,6 +246,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
       <p id="subtitle">VSBL Regional North East</p>
     </div>
     <div class="record" id="record" hidden><b class="num"></b><span>W–L</span></div>
+    <div id="auth"></div>
   </div>
 </header>
 <nav class="tabs" aria-label="Sections">
@@ -214,6 +254,11 @@ footer{max-width:1080px;margin:0 auto;padding:0 var(--gutter) 40px;color:var(--f
 </nav>
 <main id="main"><p class="err">Loading…</p></main>
 <footer id="foot"></footer>
+<dialog id="acct" aria-labelledby="ac-t"><h2 id="ac-t"></h2><p id="ac-who"></p><p id="ac-st"></p><div class="row" id="ac-row"></div></dialog>
+<dialog id="namedlg" aria-labelledby="nm-t"><form method="dialog" id="nmform"><h2 id="nm-t">What's your name?</h2><p id="nm-p">So the team admin knows who is asking for access.</p>
+<input id="nm-in" name="n" maxlength="60" autocomplete="name" required aria-label="Your name" placeholder="First and last name"><p id="nm-err" role="alert" style="color:var(--bad);min-height:1.2em"></p>
+<div class="row"><button type="button" class="btn" data-act="nameskip">Not now</button><button type="submit" class="btn primary">Save</button></div></form></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
 "use strict";
@@ -407,7 +452,7 @@ async function applyLadderHold(){
   }).map(g=>g.game);
   if(!bad.length)return;
   try{
-    const snaps=(await fetch("data/ladder_snapshots.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()})).rounds||{};
+    const snaps=(SNAPS&&SNAPS.rounds)||{};
     const keys=Object.keys(snaps).map(Number), first=Math.min(...keys);
     const live=bad.filter(n=>n>first);   // disputes older than every snapshot can't be held at
     if(!live.length)return;
@@ -707,7 +752,7 @@ VIEWS.ladder=()=>`<h2>Ladder</h2>
 
 /* ---------- shell ---------- */
 function render(){
-  const id0=(location.hash||"#overview").slice(1), id=id0==="games"?"ladder":id0, tab=TABS.find(t=>t[0]===id)?id:"overview";
+  const id0=(location.hash||"#overview").slice(1), id=id0==="games"?"ladder":id0, tab=TABS.find(t=>t[0]===id)&&!locked(id)?id:"overview";
   $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   $("#main").innerHTML=VIEWS[tab]();
   if(tab==="trends")drawTrends();
@@ -715,8 +760,8 @@ function render(){
   window.scrollTo(0,0);
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-t]"); if(t){location.hash=t.dataset.t;return}
-  const g=e.target.closest("[data-go]"); if(g){location.hash=g.dataset.go;return}
+  const t=e.target.closest("[data-t]"); if(t){if(locked(t.dataset.t))lockedToast(t.textContent.trim());else location.hash=t.dataset.t;return}
+  const g=e.target.closest("[data-go]"); if(g){if(locked(g.dataset.go))lockedToast(g.dataset.go);else location.hash=g.dataset.go;return}
   const mo=e.target.closest("[data-more]"); if(mo){const c=mo.closest("[data-leader]");c.classList.toggle("open");mo.textContent=c.classList.contains("open")?"Show top 5":`Show all ${$$("li",c).length}`;return}
   const sec=e.target.closest("[data-sec]"); if(sec){tstate.sec=sec.dataset.sec;tstate.key=sec.dataset.sec==="batting"?"AVG":"FIP";tstate.dir=sec.dataset.sec==="batting"?-1:1;rerenderStats();return}
   const al=e.target.closest("[data-all]"); if(al){tstate.all=al.dataset.all==="1";rerenderStats();return}
@@ -738,15 +783,157 @@ let rz,lastW=0;new ResizeObserver(()=>{
   const w=Math.round($("#main").clientWidth); if(Math.abs(w-lastW)<2)return; lastW=w;
   clearTimeout(rz);rz=setTimeout(()=>{if(location.hash==="#trends"&&$("#c-runs")&&document.activeElement.tagName!=="SELECT")drawTrends()},150)}).observe($("#main"));
 
+/* ---------- Supabase login and data (test copy) ---------- */
+const SB_URL="https://krhskcquucworzbdvwms.supabase.co", SB_KEY="sb_publishable_gmoNU5UpbJcg-nYw_w9FGw_Csy0Z6Cm"; // publishable: safe to be public, the database rules do the protecting
+let SB=null, SESSION=null, APPROVED=false, PROFILE=null, SNAPS={};
+const playerOrder=(a,b)=>((a.number==null)-(b.number==null))||((parseInt(a.number,10)||0)-(parseInt(b.number,10)||0))||String(a.first).localeCompare(String(b.first));
+// Rebuilds the same shape as data/stats.json from the database rows (approved users only).
+function buildFullStats(O,R){
+  const who=new Map(R.players.map(p=>[p.id,{number:p.number||null,first:p.first_name,last:p.last_name,name:`${p.first_name} ${p.last_name}`.trim()}]));
+  const mk=r=>({...r.stats,...who.get(r.player_id)});
+  const cfg=Object.fromEntries(R.config.map(c=>[c.key,c.value]));
+  const tot=Object.fromEntries(R.totals.map(t=>[t.scope,t.totals]));
+  const byGame=new Map();
+  R.games.forEach(r=>{if(!byGame.has(r.game_no))byGame.set(r.game_no,[]);byGame.get(r.game_no).push(mk(r))});
+  const games=[...byGame.keys()].sort((a,b)=>a-b).map(n=>({game:n,players:byGame.get(n).sort(playerOrder),totals:tot["game-"+n]}));
+  return {...O.stats,glossary:cfg.glossary,verification:cfg.verification,note:cfg.note,
+    season:{players:R.season.map(mk).sort(playerOrder),totals:tot.season},games};
+}
+async function loadData(){
+  const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  SB=createClient(SB_URL,SB_KEY,{auth:{flowType:"pkce"}});
+  SESSION=(await SB.auth.getSession()).data.session;
+  const ov=await SB.from("public_overview").select("data").eq("id",1).single();
+  if(ov.error)throw new Error("overview: "+ov.error.message);
+  const O=ov.data.data;
+  if(SESSION){
+    const pr=await SB.from("profiles").select("email,approved,is_admin,display_name,blocked").eq("id",SESSION.user.id).maybeSingle();
+    PROFILE=pr.data; APPROVED=!!(PROFILE&&PROFILE.approved);
+  }
+  if(APPROVED){
+    const names=["players","season_stats","game_stats","team_totals","site_config"];
+    const res=await Promise.all(names.map(t=>SB.from(t).select("*")));
+    const bad=res.find(r=>r.error); if(bad)throw new Error(bad.error.message);
+    const [players,season,games,totals,config]=res.map(r=>r.data);
+    STATS=buildFullStats(O,{players,season,games,totals,config});
+  }else STATS=O.stats;
+  if(APPROVED&&PROFILE&&PROFILE.is_admin){await loadAdmin();TABS.push(["admin","Admin"])}
+  GD=O.gameday; CFG=O.config; VEN=O.venues||{}; SNAPS=O.ladder_snapshots||{};
+}
+const signIn=provider=>SB.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname}});
+const loginChooser=()=>showCard("Log in","","Choose how to log in.",false,[[`<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span>`,"go-google",0,"g-btn"],[`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span>Continue with Apple</span>`,"go-apple",0,"a-btn"],["Cancel","closeacct"]],true);
+const signOut=async()=>{await SB.auth.signOut();location.reload()};
+function toast(msg,opts={}){
+  const t=$("#toast");
+  t.innerHTML=`<span>${msg}</span>${opts.action?`<button class="go" data-act="${opts.action}">${opts.label}</button>`:""}<button data-act="dismiss" aria-label="Dismiss">Dismiss</button>`;
+  t.hidden=false; clearTimeout(toast.t);
+  if(!opts.sticky)toast.t=setTimeout(()=>{t.hidden=true},9000);
+}
+let ADMIN_ROWS=[];
+async function loadAdmin(){
+  const r=await SB.from("profiles").select("id,email,display_name,approved,is_admin,blocked,created_at").order("created_at",{ascending:false});
+  if(r.error)throw new Error("admin list: "+r.error.message);
+  ADMIN_ROWS=r.data;
+}
+const pendingCount=()=>ADMIN_ROWS.filter(p=>!p.approved&&!p.blocked).length;
+function drawTabs(){
+  $("#tablist").innerHTML=TABS.map(([id,l])=>locked(id)
+    ?`<button class="tab locked" role="tab" data-t="${id}" aria-selected="false" aria-disabled="true" title="${SESSION?(PROFILE&&PROFILE.blocked?"Your access has been removed":"Unlocks when your account is approved"):"Log in to see this"}">${l}${LOCK}</button>`
+    :`<button class="tab" role="tab" data-t="${id}" aria-selected="false">${l}${id==="admin"&&pendingCount()?`<span class="badge" aria-label="${pendingCount()} waiting">${pendingCount()}</span>`:""}</button>`).join("");
+  const cur=(location.hash||"#overview").slice(1);
+  $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===cur||(!TABS.find(t=>t[0]===cur)&&b.dataset.t==="overview")));
+}
+const fmtJoined=iso=>{const d=new Date(iso);return `${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
+VIEWS.admin=()=>{
+  const me=SESSION.user.id, rows=[...ADMIN_ROWS].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  const btn=p=>p.id===me||p.is_admin?"":p.approved?`<button class="btn" data-act="revoke" data-id="${p.id}">Remove access</button>`
+    :p.blocked?`<button class="btn" data-act="approve" data-id="${p.id}">Restore access</button>`
+    :`<button class="btn primary" data-act="approve" data-id="${p.id}">Approve</button>`;
+  const row=p=>`<li class="arow"><div class="who"><b>${esc(p.display_name||"No name given")}</b>${p.id===me?' <span class="muted">(you)</span>':""}${p.is_admin?' <span class="chip">admin</span>':""}<div class="muted small">${esc(p.email||"no email")} · joined ${fmtJoined(p.created_at)}</div></div>${btn(p)}</li>`;
+  const pend=rows.filter(p=>!p.approved&&!p.blocked), ok=rows.filter(p=>p.approved), gone=rows.filter(p=>p.blocked);
+  return `<h2>Admin</h2><p class="sub">Only admins see this tab. People log in, then wait here for approval.</p>
+  <section class="panel"><h3 class="ph">Waiting for approval (${pend.length})</h3>${pend.length?`<ul class="alist">${pend.map(row).join("")}</ul>`:'<p class="muted" style="margin:0">Nobody is waiting.</p>'}</section>
+  <section class="panel" style="margin-top:16px"><h3 class="ph">Approved (${ok.length})</h3><ul class="alist">${ok.map(row).join("")}</ul></section>
+  ${gone.length?`<section class="panel" style="margin-top:16px"><h3 class="ph">Removed (${gone.length})</h3><ul class="alist">${gone.map(row).join("")}</ul></section>`:""}
+  <p style="margin-top:14px"><button class="btn" data-act="adminrefresh">Refresh list</button></p>`;
+};
+async function adminSet(id,approved){
+  const r=await SB.from("profiles").update({approved,blocked:!approved}).eq("id",id);
+  if(r.error){toast("Couldn't save: "+esc(r.error.message));return}
+  try{await loadAdmin()}catch(e){toast(esc(e.message));return}
+  drawTabs(); if(location.hash==="#admin")render();
+  toast(approved?"Access given. They'll see everything next time they open or reload the page.":"Access removed. They now see a message saying so.");
+}
+let revokeId=null;
+const locked=id=>!APPROVED&&id!=="overview";
+const LOCK='<svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
+const lockedToast=name=>SESSION
+  ?showCard(`${name} is locked`,"",PROFILE&&PROFILE.blocked?"Your access has been removed by the team admin.":"It unlocks once the team admin approves your account.",false,[["Close","closeacct",1]])
+  :showCard(`Log in to see ${name}`,"","Player stats are for Preston Pirates team members.",false,[["Close","closeacct"],["Log in","login",1]]);
+const seen=k=>{try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,"1")}catch(_){}return false};
+function initAuthUi(){
+  const a=$("#auth");
+  a.innerHTML=SESSION?'<button class="btn" data-act="account">Logged in</button>':'<button class="btn" data-act="login">Log in</button>';
+  if(!SESSION){ if(!seen("pp-invite"))setTimeout(()=>showCard("Team member?","","Log in to see player stats.",false,[["Not now","closeacct"],["Log in","login",1]]),700); }
+  else if(needName())askName();
+  else welcome();
+}
+function showCard(title,who,text,ok,buttons,stack){
+  $("#ac-t").textContent=title; $("#ac-who").textContent=who||""; $("#ac-who").hidden=!who;
+  const st=$("#ac-st"); st.textContent=text; st.className=ok?"ok":"";
+  $("#ac-row").className="row"+(stack?" stack":"");
+  $("#ac-row").innerHTML=buttons.map(([l,act,pri,cls])=>`<button class="btn${pri?" primary":""}${cls?" "+cls:""}" data-act="${act}">${l}</button>`).join("");
+  $("#toast").hidden=true; const d=$("#acct"); if(!d.open)d.showModal();
+}
+const who=()=>(PROFILE&&PROFILE.display_name?PROFILE.display_name+" · ":"")+SESSION.user.email+(PROFILE&&PROFILE.is_admin?" (admin)":"");
+const accountCard=()=>showCard("You're logged in",who(),
+  APPROVED?"Full access: all tabs and player stats.":PROFILE&&PROFILE.blocked?"Your access has been removed by the team admin. You can see the overview only.":"Waiting for approval from the team admin. Until then you can see the overview only.",
+  APPROVED,[["Log out","logout"],["Close","closeacct",1]]);
+const needName=()=>SESSION&&PROFILE&&!PROFILE.display_name&&!PROFILE.blocked;
+function askName(){
+  if(seen("pp-name"))return welcome();
+  setTimeout(()=>{$("#nm-in").value="";$("#nm-err").textContent="";$("#namedlg").showModal();$("#nm-in").focus()},500);
+}
+$("#namedlg").addEventListener("close",()=>welcome());   // after Save or Not now, show the status card
+function welcome(){
+  if(!SESSION||seen("pp-welcome"))return;
+  if(APPROVED)toast(`Logged in as ${esc(SESSION.user.email)}.`); else accountCard();
+}
+$("#nmform").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=$("#nm-in").value.trim().replace(/\s+/g," ");
+  if(!v){$("#nm-err").textContent="Please enter your name.";return}
+  const r=await SB.from("profiles").update({display_name:v}).eq("id",SESSION.user.id);
+  if(r.error){$("#nm-err").textContent="Couldn't save: "+r.error.message;return}
+  PROFILE.display_name=v; $("#namedlg").close();
+});
+$("#acct").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]"); if(!b)return;
+  const act=b.dataset.act;
+  if(act==="login")loginChooser();
+  else if(act==="go-google")signIn("google");
+  else if(act==="go-apple")signIn("apple");
+  else if(act==="account")accountCard();
+  else if(act==="closeacct")$("#acct").close();
+  else if(act==="nameskip")$("#namedlg").close();
+  else if(act==="dismiss")$("#toast").hidden=true;
+  else if(act==="logout")signOut();
+  else if(act==="approve")adminSet(b.dataset.id,true);
+  else if(act==="revoke"){revokeId=b.dataset.id;const p=ADMIN_ROWS.find(x=>x.id===revokeId);showCard("Remove access?",p?(p.display_name||p.email):"","They'll see the overview only, with a note that their access was removed. You can restore it later.",false,[["Cancel","closeacct"],["Remove access","revokeyes",1]])}
+  else if(act==="revokeyes"){$("#acct").close();adminSet(revokeId,false)}
+  else if(act==="adminrefresh"){loadAdmin().then(()=>{drawTabs();render()}).catch(e=>toast(esc(e.message)))}
+});
+
 async function boot(){
-  $("#tablist").innerHTML=TABS.map(([id,l])=>`<button class="tab" role="tab" data-t="${id}" aria-selected="false">${l}</button>`).join("");
   try{
-    [STATS,GD,CFG]=await Promise.all(["data/stats.json","data/gameday.json","data/config.json"].map(u=>fetch(u,{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(u+" "+r.status);return r.json()})));
+    await loadData();
   }catch(err){
-    $("#main").innerHTML=`<p class="err">Couldn't load the data (${esc(err.message)}). If you opened this file straight from a folder, serve it over http instead, for example <code>python3 -m http.server</code>.</p>`;
+    $("#main").innerHTML=`<p class="err">Couldn't load the data (${esc(err.message)}).</p>`;
     return;
   }
-  try{VEN=(await fetch("data/venues.json",{cache:"no-cache"}).then(r=>r.json())).venues||{}}catch(_){}
+  initAuthUi();
+  drawTabs();
   applyProvisionalResults();
   await applyLadderHold();
   const r=record();
@@ -766,8 +953,8 @@ async function boot(){
     const h=Math.round(mins/60);if(h<24)return `${h} hour${h===1?"":"s"} ago`;
     const d=Math.floor(h/24);return d===1?"yesterday":`${d} days ago`})();
   $("#foot").innerHTML=`<div class="src"><img src="assets/gameday.svg" alt="GameDay" width="22" height="22"><span>Last updated from GameDay: ${esc(gdTime||"unknown")}</span></div>
-    <div class="src"><a href="privacy.html" style="color:var(--faint)">Privacy</a></div>
-    <div class="src"><img src="assets/gamechanger.png" alt="GameChanger" width="22" height="22"><span>Latest data from GameChanger: game ${lastG.game}${lm?` v ${esc(short(ourResult(lm).opp))}, ${(()=>{const n=-daysUntil(lm.date);return n<=0?"today":n===1?"yesterday":`${n} days ago`})()}`:""}</span></div>`;
+    <div class="src"><img src="assets/gamechanger.png" alt="GameChanger" width="22" height="22"><span>Latest data from GameChanger: game ${lastG.game}${lm?` v ${esc(short(ourResult(lm).opp))}, ${(()=>{const n=-daysUntil(lm.date);return n<=0?"today":n===1?"yesterday":`${n} days ago`})()}`:""}</span></div>
+    <div class="src"><a href="privacy.html" style="color:var(--faint)">Privacy</a></div>`;
   render();
 }
 boot();
