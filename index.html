@@ -1019,7 +1019,7 @@ const fmtJoined=iso=>{const d=new Date(iso);return `${d.getDate()} ${MO[d.getMon
 VIEWS.admin=()=>{
   const me=SESSION.user.id, rows=[...ADMIN_ROWS].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
   const btn=p=>p.id===me||p.is_admin?"":p.approved?`<button class="btn" data-act="revoke" data-id="${p.id}">Remove access</button>`
-    :p.blocked?`<button class="btn" data-act="approve" data-id="${p.id}">Restore access</button>`
+    :p.blocked?`<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="approve" data-id="${p.id}">Restore access</button><button class="btn" data-act="deluser" data-id="${p.id}">Delete</button></div>`
     :`<button class="btn primary" data-act="approve" data-id="${p.id}">Approve</button>`;
   const holder=(pid,exceptId)=>{const h=ADMIN_ROWS.find(x=>x.player_id===pid&&x.id!==exceptId);return h?" – "+(h.display_name||h.email):""};
   const psel=p=>p.approved?`<div class="small" style="margin-top:6px"><label class="muted">Player<select class="padm" data-id="${p.id}" aria-label="Player for ${esc(p.display_name||p.email||'this user')}"><option value="">No player</option>${PLAYERS().slice().sort((a,b)=>a.name.localeCompare(b.name)).map(q=>`<option value="${q.id}" ${q.id===p.player_id?"selected":""}>${esc(q.name)}${esc(holder(q.id,p.id))}</option>`).join("")}</select></label></div>`:"";
@@ -1047,7 +1047,7 @@ async function adminSet(id,approved){
   drawTabs(); if(location.hash==="#admin")render();
   toast(approved?"Access given. They'll see everything next time they open or reload the page.":"Access removed. They now see a message saying so.");
 }
-let revokeId=null;
+let revokeId=null,delId=null;
 const locked=id=>!APPROVED&&id!=="overview";
 const LOCK='<svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
 const lockedToast=name=>SESSION
@@ -1194,6 +1194,8 @@ document.addEventListener("click",e=>{
   else if(act==="logout")signOut();
   else if(act==="approve")adminSet(b.dataset.id,true);
   else if(act==="revoke"){revokeId=b.dataset.id;const p=ADMIN_ROWS.find(x=>x.id===revokeId);showCard("Remove access?",p?(p.display_name||p.email):"","They'll see the overview only, with a note that their access was removed. You can restore it later.",false,[["Cancel","closeacct"],["Remove access","revokeyes",1]])}
+  else if(act==="deluser"){delId=b.dataset.id;const p=ADMIN_ROWS.find(x=>x.id===delId);showCard("Delete permanently?",p?(p.display_name||p.email):"","This deletes their login and profile for good and can't be undone. They will no longer be marked as removed: if they log in again they'll show up as a new person waiting for approval. To keep them out, leave them here as removed.",false,[["Cancel","closeacct"],["Delete permanently","delyes",1]])}
+  else if(act==="delyes"){$("#acct").close();adminRpc("admin_delete_user",{target:delId},"Deleted.")}
   else if(act==="revokeyes"){$("#acct").close();adminSet(revokeId,false)}
   else if(act==="adminrefresh"){loadAdmin().then(()=>{drawTabs();render()}).catch(e=>toast(esc(e.message)))}
 });
