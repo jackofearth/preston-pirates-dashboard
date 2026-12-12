@@ -14,7 +14,7 @@ The game file must be a single game (GP 1), exported at the same time as the sea
 
 ## Fixtures, results and ladder (GameDay)
 
-`.github/workflows/refresh-gameday.yml` runs `scripts/scrape_gameday.py` every hour at :07 from Saturday 12:07pm to Tuesday 8:07pm Melbourne time, and twice a day (8:07am and 8:07pm) for the rest of the week and commits `data/gameday.json` (public GameDay information) before building the private stats and pushing everything to Supabase (`scripts/push_to_supabase.py`). After the scraper self-test it also checks forfeit winners against GameDay's ladder. The window is set in UTC for Melbourne summer time (+11), so it slides an hour when daylight saving ends in April 2027. An alert issue is raised after 6 failed runs in a row. If GameDay blocks GitHub's servers the job fails and the old data stays. You can also run the workflow by hand from the Actions tab.
+`.github/workflows/refresh-gameday.yml` runs `scripts/scrape_gameday.py` every hour at :07 from Saturday 12:07pm to Tuesday 8:07pm Melbourne time, and twice a day (8:07am and 8:07pm) for the rest of the week and commits `data/gameday.json` (public GameDay information) before building the private stats and pushing everything to Supabase (`scripts/push_to_supabase.py`). After the scraper self-test it also checks forfeit winners against GameDay's ladder. The window is set in UTC for Melbourne summer time (+11), so it slides an hour when daylight saving ends in April 2027. An alert issue is raised after 6 failed runs in a row. If GameDay blocks GitHub's servers the job fails and the old data stays. You can also run the workflow by hand from the Actions tab. **These are the times the schedule asks for, not guarantees:** GitHub treats scheduled runs as best effort. Measured over 40 runs (Dec 2026), it started the job every 3 to 14 hours inside the Saturday to Tuesday window and up to about 26 hours outside it, with no failures. After a game, start it by hand: Actions > Refresh GameDay data > Run workflow.
 
 The scraper reads the match list GameDay embeds in the page (`var matches = [...]`), not the rendered text. "Washed Out" matches are not counted in the record; 0-0 results with a winner are shown as forfeits.
 
@@ -38,7 +38,7 @@ python3 -m http.server
 
 ## Pipeline safety checks
 
-`scripts/verify_pipeline.py` runs inside every hourly refresh:
+`scripts/verify_pipeline.py` runs inside every refresh:
 
 - `--self-test` feeds the checks deliberately broken data and fails unless each break is caught.
 - `--pre` runs before anything is uploaded: team totals must equal the sum of the players, batting averages must match hits/at-bats, no game or player may go missing, GameDay must have fixtures and a ladder, and nothing may shrink compared with what the site serves now. A failure stops the upload, so the site keeps the last good data.
