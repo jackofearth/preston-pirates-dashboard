@@ -1,7 +1,7 @@
 {
  "competition": "Regional North East",
  "season": "2026/2027 Summer",
- "uploaded": "Sat 12-Dec-2026 21:12:12",
+ "uploaded": "Sun 13-Dec-2026 17:13:00",
  "source": "GameDay",
  "matches": [
   {
@@ -468,10 +468,10 @@
    "time": "1:30 PM",
    "home": "Waverley Red",
    "away": "Waverley Black",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 12,
+   "away_score": 5,
    "venue": "Napier Park",
-   "status": "upcoming",
+   "status": "final",
    "round": 11
   },
   {
@@ -831,16 +831,27 @@
   {
    "pos": 3,
    "team": "Waverley Black",
-   "p": 7,
+   "p": 8,
    "w": 5,
-   "l": 2,
+   "l": 3,
    "d": 0,
-   "for": 72,
-   "against": 61,
-   "pct": "71.43"
+   "for": 77,
+   "against": 73,
+   "pct": "62.50"
   },
   {
    "pos": 4,
+   "team": "Waverley Red",
+   "p": 5,
+   "w": 3,
+   "l": 2,
+   "d": 0,
+   "for": 44,
+   "against": 32,
+   "pct": "60.00"
+  },
+  {
+   "pos": 5,
    "team": "Preston",
    "p": 9,
    "w": 5,
@@ -849,17 +860,6 @@
    "for": 88,
    "against": 78,
    "pct": "55.56"
-  },
-  {
-   "pos": 5,
-   "team": "Waverley Red",
-   "p": 4,
-   "w": 2,
-   "l": 2,
-   "d": 0,
-   "for": 32,
-   "against": 27,
-   "pct": "50.00"
   },
   {
    "pos": 6,
