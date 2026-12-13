@@ -1,7 +1,7 @@
 {
  "competition": "Regional North East",
  "season": "2026/2027 Summer",
- "uploaded": "Sun 13-Dec-2026 17:13:00",
+ "uploaded": "Sun 13-Dec-2026 22:24:15",
  "source": "GameDay",
  "matches": [
   {
@@ -457,10 +457,10 @@
    "time": "1:30 PM",
    "home": "Diamond Creek",
    "away": "Greensborough",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 6,
+   "away_score": 19,
    "venue": "Campbell Street Reserve",
-   "status": "upcoming",
+   "status": "final",
    "round": 11
   },
   {
@@ -479,10 +479,10 @@
    "time": "4:00 PM",
    "home": "Diamond Creek S5",
    "away": "Preston",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 4,
+   "away_score": 14,
    "venue": "Campbell Street Reserve",
-   "status": "upcoming",
+   "status": "final",
    "round": 11
   },
   {
@@ -490,10 +490,10 @@
    "time": "4:00 PM",
    "home": "Malvern Blue",
    "away": "South East Warriors",
-   "home_score": null,
-   "away_score": null,
+   "home_score": 2,
+   "away_score": 12,
    "venue": "Wadsworth Field",
-   "status": "upcoming",
+   "status": "final",
    "round": 11
   },
   {
@@ -809,24 +809,24 @@
   {
    "pos": 1,
    "team": "Greensborough",
-   "p": 9,
-   "w": 9,
+   "p": 10,
+   "w": 10,
    "l": 0,
    "d": 0,
-   "for": 116,
-   "against": 18,
+   "for": 135,
+   "against": 24,
    "pct": "100.00"
   },
   {
    "pos": 2,
    "team": "South East Warriors",
-   "p": 8,
-   "w": 6,
+   "p": 9,
+   "w": 7,
    "l": 2,
    "d": 0,
-   "for": 74,
-   "against": 26,
-   "pct": "75.00"
+   "for": 86,
+   "against": 28,
+   "pct": "77.78"
   },
   {
    "pos": 3,
@@ -841,6 +841,17 @@
   },
   {
    "pos": 4,
+   "team": "Preston",
+   "p": 10,
+   "w": 6,
+   "l": 4,
+   "d": 0,
+   "for": 102,
+   "against": 82,
+   "pct": "60.00"
+  },
+  {
+   "pos": 5,
    "team": "Waverley Red",
    "p": 5,
    "w": 3,
@@ -849,17 +860,6 @@
    "for": 44,
    "against": 32,
    "pct": "60.00"
-  },
-  {
-   "pos": 5,
-   "team": "Preston",
-   "p": 9,
-   "w": 5,
-   "l": 4,
-   "d": 0,
-   "for": 88,
-   "against": 78,
-   "pct": "55.56"
   },
   {
    "pos": 6,
@@ -875,35 +875,35 @@
   {
    "pos": 7,
    "team": "Malvern Blue",
-   "p": 8,
+   "p": 9,
    "w": 2,
-   "l": 6,
+   "l": 7,
    "d": 0,
-   "for": 50,
-   "against": 85,
-   "pct": "25.00"
+   "for": 52,
+   "against": 97,
+   "pct": "22.22"
   },
   {
    "pos": 8,
    "team": "Diamond Creek",
-   "p": 8,
+   "p": 9,
    "w": 1,
-   "l": 6,
+   "l": 7,
    "d": 1,
-   "for": 53,
-   "against": 95,
-   "pct": "18.75"
+   "for": 59,
+   "against": 114,
+   "pct": "16.67"
   },
   {
    "pos": 9,
    "team": "Diamond Creek S5",
-   "p": 8,
+   "p": 9,
    "w": 0,
-   "l": 7,
+   "l": 8,
    "d": 1,
-   "for": 32,
-   "against": 109,
-   "pct": "6.25"
+   "for": 36,
+   "against": 123,
+   "pct": "5.56"
   }
  ]
 }
