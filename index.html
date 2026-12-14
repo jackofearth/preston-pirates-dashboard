@@ -797,11 +797,33 @@ function pitSentence(q){
   if(q.HBP>0)bits.push(`hit ${plNum(q.HBP,"batter")}`);
   return `Pitched ${ipWords(q.IP)}, faced ${plNum(q.BF,"batter")} and threw ${plNum(q["#P"],"pitch","pitches")}. ${bits[0].charAt(0).toUpperCase()+bits[0].slice(1)}, ${bits.slice(1).join(", ")}. <span class="muted">(${fmt("IP",q.IP)} IP, ${q.H} H, ${q.ER} ER, ${q.BB} BB, ${q.SO} SO)</span>`;
 }
-function lastLines(rows){
-  const f=(sec,x)=>(x.r&&sec==="batting"?(x.r.batting.PA||0)>0:x.r&&(x.r.pitching.BF||0)>0);
-  const bx=[...rows].reverse().find(x=>f("batting",x)), px=[...rows].reverse().find(x=>f("pitching",x));
-  const opp=x=>x&&x.m?short(ourResult(x.m).opp):"", same=!bx||!px||bx.g.game===px.g.game;
-  return `<section class="panel"><h3>Last game${same&&opp(bx||px)?` <span class="muted" style="font-weight:500;font-size:15px">vs. ${esc(opp(bx||px))}</span>`:""}</h3>${bx?`<p style="margin:0"><b>Batting${!same&&opp(bx)?` (vs. ${esc(opp(bx))})`:""}:</b> ${batSentence(bx.r.batting)}</p><div style="margin:0 0 ${px?12:0}px"></div>`:""}${px?`<p style="margin:0"><b>Pitching${!same&&opp(px)?` (vs. ${esc(opp(px))})`:""}:</b> ${pitSentence(px.r.pitching)}</p>`:""}</section>`;
+function batLine(b){
+  const x=[[b["2B"],"2B"],[b["3B"],"3B"],[b.HR,"HR"],[b.RBI,"RBI"],[b.R,"R"],[b.BB,"BB"],[b.HBP,"HBP"],[b.SO,"SO"],[b.SB,"SB"]].filter(a=>(a[0]||0)>0).map(a=>`${a[0]} ${a[1]}`);
+  return [(b.AB||0)>0?`${b.H}-for-${b.AB}`:"0 AB",...x].join(" · ");
+}
+function pitLine(q){return [`${fmt("IP",q.IP)} IP`,`${q.H} H`,`${q.R} R (${q.ER} ER)`,`${q.BB} BB`,`${q.SO} SO`,`${q["#P"]} pitches`].join(" · ")}
+const HOOKS=[[/\bperfect\b/i,"💯"],[/\b(great|brilliant|outstanding|big)\b/i,"🌟"],[/\bhome run\b/i,"💥"],[/\b(stole|stolen|steals?)\b/i,"🏃"],[/\b(?:[1-9]\d*|one|two|three|four|five|six|seven|eight|nine|ten)\s+strikeouts?\b/i,"🔥"],[/\bpower\b/i,"💪"],[/\b(patience|good eye)\b/i,"👀"],[/\bwin\b/i,"🏆"]];
+// Adds a celebratory emoji after trigger words (first match of each, at most `max` per line).
+function celebrate(raw,max){let t=esc(raw),n=0;for(const [re,e] of HOOKS){if(n>=max)break;if(re.test(t)){t=t.replace(re,m=>m+" "+e);n++}}return t}
+// The team's most recent game: the latest non-forfeited, non-washed-out fixture whose start time has passed.
+const teamLastGame=()=>{const now=Date.now();const l=ourMatches().filter(m=>m.status!=="no_result"&&!m.forfeit_winner&&melbToMs(m.date,m.time)<=now);return l[l.length-1]||null};
+function lastLines(rows,me){
+  const m=teamLastGame(); if(!m)return "";
+  const opp=short(m.home===US()?m.away:m.home);
+  const head=`<h3 style="font-size:24px;margin-bottom:10px">Last game <span class="muted" style="font-weight:500;font-size:17px">vs. ${esc(opp)}</span></h3>`;
+  const wrap=inner=>`<section class="panel accent" style="margin-bottom:14px;padding:20px 22px">${head}${inner}</section>`;
+  const msg=t=>wrap(`<p class="muted" style="margin:0;font-size:18px">${t}</p>`);
+  if(!STATS.games.some(g=>g.game===m.round))return msg("Stats for this game will appear once the GameChanger file is added.");
+  const x=rows.find(r=>r.g.game===m.round)||{}, r=x.r;
+  const bx=r&&(r.batting.PA||0)>0?r.batting:null, px=r&&(r.pitching.BF||0)>0?r.pitching:null;
+  if(!bx&&!px)return msg("No batting or pitching recorded in this game.");
+  const note=me&&NOTES[me.id+":"+m.round];
+  if(note){
+    const bl=Array.isArray(note.bullets)?note.bullets:[];
+    const lines=[bx?`<p style="margin:0"><b>Batting:</b> <span class="num">${batLine(bx)}</span></p>`:"",px?`<p style="margin:${bx?"6px 0 0":"0"}"><b>Pitching:</b> <span class="num">${pitLine(px)}</span></p>`:""].join("");
+    return wrap(`<p style="margin:0 0 ${bl.length?12:0}px;font-size:21px;line-height:1.45">${celebrate(note.summary,2)}</p>${bl.length?`<ul style="margin:0;padding-left:22px;line-height:1.55;font-size:19px">${bl.map(t=>`<li>${celebrate(t,1)}</li>`).join("")}</ul>`:""}<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:18px">${lines}</div>`);
+  }
+  return wrap(`${bx?`<p style="margin:0"><b>Batting:</b> ${batSentence(bx)}</p><div style="margin:0 0 ${px?12:0}px"></div>`:""}${px?`<p style="margin:0"><b>Pitching:</b> ${pitSentence(px)}</p>`:""}`);
 }
 function myLog(sec,name,rows){
   const gl=STATS.glossary[sec==="batting"?"Batting":"Pitching"]||{};
@@ -814,6 +836,7 @@ function myLog(sec,name,rows){
   <tbody>${data.map(x=>`<tr><td>${label(x)}</td>${cs.map(k=>`<td class="num">${fmt(k,x.r[sec][k])}</td>`).join("")}</tr>`).join("")}</tbody>
   <tfoot><tr><td>Season</td>${cs.map(k=>`<td class="num">${fmt(k,tot[k])}</td>`).join("")}</tr></tfoot></table></div>`;
 }
+let NOTES={};
 const ms={tab:"overview",on:false,layer:"Team"};
 VIEWS.mypage=()=>{
   const me=myPlayer();
@@ -834,9 +857,8 @@ VIEWS.mypage=()=>{
     ${hasP?`<div class="grid g2" style="margin-top:14px"><section class="panel"><div class="chead"><h3 class="t-pit">Strike Rate (S%)</h3><span class="stot" id="st-m-s"></span></div><div id="m-s"></div></section><section class="panel"><div class="chead"><h3 class="t-pit">First-Pitch Strike Rate (FPS%)</h3><span class="stot" id="st-m-fps"></span></div><div id="m-fps"></div></section></div>
     <section class="panel" style="margin-top:14px"><div class="chead"><h3 class="t-pit">Fielding Independent Pitching (FIP)</h3><span class="stot" id="st-m-fip"></span></div><div id="m-fip"></div></section>`:""}`;
   }
-  return head+`${hasB?`<section class="panel" style="margin-bottom:14px"><h3 class="t-bat">Batting</h3>${tilesHtml("batting",me,BAT_TILES)}</section>`:""}
-  ${hasP?`<section class="panel" style="margin-bottom:14px"><h3 class="t-pit">Pitching</h3>${tilesHtml("pitching",me,PIT_TILES)}</section>`:""}
-  ${lastLines(rows)}`;
+  return head+lastLines(rows,me)+`${hasB?`<section class="panel" style="margin-bottom:14px"><h3 class="t-bat">Batting</h3>${tilesHtml("batting",me,BAT_TILES)}</section>`:""}
+  ${hasP?`<section class="panel" style="margin-bottom:14px"><h3 class="t-pit">Pitching</h3>${tilesHtml("pitching",me,PIT_TILES)}</section>`:""}`;
 };
 function drawMyPage(){
   const me=myPlayer(); if(!me||!$("#main"))return; lastW=Math.round($("#main").clientWidth);
@@ -983,6 +1005,7 @@ async function loadData(){
     const bad=res.find(r=>r.error); if(bad)throw new Error(bad.error.message);
     const [players,season,games,totals,config]=res.map(r=>r.data);
     STATS=buildFullStats(O,{players,season,games,totals,config});
+    NOTES={}; try{const nr=await SB.from("player_game_notes").select("player_id,game_no,summary,bullets");(nr.data||[]).forEach(n=>{NOTES[n.player_id+":"+n.game_no]=n})}catch(_){}
     try{await loadClaimed();const rq=await SB.from("player_change_requests").select("id,requested_player_id,status,created_at,decided_at").eq("user_id",SESSION.user.id).order("created_at",{ascending:false}).limit(1);MY_REQ=rq.data&&rq.data[0]||null}catch(_){}
   }else STATS=O.stats;
   if(APPROVED&&PROFILE&&PROFILE.is_admin){await loadAdmin();TABS.push(["admin","Admin"])}

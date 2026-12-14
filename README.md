@@ -24,6 +24,7 @@ The scraper reads the match list GameDay embeds in the page (`var matches = [...
 
 - **Next game rolls over 3 hours after the start time** (`GAME_HOURS` in `index.html`). Once a game's GameChanger file is added, Last game shows that score straight away, labelled "score from GameChanger, not yet on GameDay" (before the file is in it says "Result pending"), and the record counts it. GameDay's own score replaces it as soon as GameDay posts one, even if it differs. The ladder only changes when GameDay has the result.
 - **Forecast** on the next-game card comes straight from the browser to [Open-Meteo](https://open-meteo.com/) (free, no key, about 16 days ahead). It uses the venue coordinates from `data/venues.json`. Rain is the total from 12 hours before the start to halfway through a 2-hour game. If the request fails the forecast is simply hidden.
+- My stats opens with a Last game card: a short celebratory note for each player written by Claude after each CSV (table `player_game_notes`), with the basic stat line underneath.
 - Last game shows that game's team AVG, QAB%, FIP and S% from its `gameN.csv`.
 
 ## Publishing
