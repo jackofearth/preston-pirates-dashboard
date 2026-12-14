@@ -171,7 +171,6 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .leader li.nq .rk{color:var(--faint)}
 .leader li.nq .nm{color:var(--muted)}
 .leader li.nq .v{color:var(--muted);font-weight:500}
-.leader .minnote{margin:10px 0 0;color:var(--muted);font-size:14px}
 .leader.open li.more{display:grid}
 .leader.open li.cut.more{display:block}
 .linkbtn{background:none;border:0;color:var(--muted);padding:8px 0 0;cursor:pointer;font-size:16px;text-decoration:underline;text-underline-offset:3px}
@@ -541,8 +540,8 @@ function rank(list,def){
    Everyone else is listed under a dashed line ("More data needed"), unranked, in order of their stat. */
 const teamGames=()=>(STATS.games||[]).length;
 const MINS={
-  bat:{per:1.5,get:p=>p.batting.PA||0,noun:"trips to the plate"},
-  pit:{per:2,get:p=>p.pitching.BF||0,noun:"batters faced"}
+  bat:{per:1.5,get:p=>p.batting.PA||0},
+  pit:{per:2,get:p=>p.pitching.BF||0}
 };
 const minNeed=m=>Math.ceil(m.per*teamGames());
 function leaderCard(def,list,limit=5,cls="",min){
@@ -560,8 +559,7 @@ function leaderCard(def,list,limit=5,cls="",min){
     return `<li class="${it.nq?"nq":(r.rank===1?"top":"")}${more}" data-p><span class="rk num">${it.nq?"–":r.rank}</span><span class="nm">${esc(r.p.name)}<small>${esc(sub)}</small></span><span class="v num">${def.fmt(r.v)}</span></li>`;
   }).join("");
   const total=items.filter(i=>!i.cut).length;
-  const note=min?`<p class="minnote">Players need ${need} ${min.noun} to be ranked (${min.per} a game).</p>`:"";
-  return `<section class="panel leader" data-leader><h3 class="${cls}">${esc(def.title)}</h3><ol>${li}</ol>${note}${items.length>limit?`<button class="linkbtn" data-more>Show all ${total}</button>`:""}</section>`;
+  return `<section class="panel leader" data-leader><h3 class="${cls}">${esc(def.title)}</h3><ol>${li}</ol>${items.length>limit?`<button class="linkbtn" data-more>Show all ${total}</button>`:""}</section>`;
 }
 
 /* ---------- views ---------- */
