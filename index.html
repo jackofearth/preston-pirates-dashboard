@@ -813,7 +813,7 @@ function lastLines(rows,me){
   const head=`<h3 style="font-size:24px;margin-bottom:10px">Last game <span class="muted" style="font-weight:500;font-size:17px">vs. ${esc(opp)}</span></h3>`;
   const wrap=inner=>`<section class="panel accent" style="margin-bottom:14px;padding:20px 22px">${head}${inner}</section>`;
   const msg=t=>wrap(`<p class="muted" style="margin:0;font-size:18px">${t}</p>`);
-  if(!STATS.games.some(g=>g.game===m.round))return msg("Stats for this game will appear once the GameChanger file is added.");
+  if(!STATS.games.some(g=>g.game===m.round))return msg("Stats for this game are coming soon.");
   const x=rows.find(r=>r.g.game===m.round)||{}, r=x.r;
   const bx=r&&(r.batting.PA||0)>0?r.batting:null, px=r&&(r.pitching.BF||0)>0?r.pitching:null;
   if(!bx&&!px)return msg("No batting or pitching recorded in this game.");
