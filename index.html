@@ -181,6 +181,7 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .t-pit,h2.t-pit,h3.t-pit,.panel h3.t-pit,.fig span.t-pit{color:var(--pit)}
 .seg button[aria-pressed="true"][data-tm=batting],.seg button[aria-pressed="true"][data-sec=batting]{color:var(--bat)}
 .seg button[aria-pressed="true"][data-tm=pitching],.seg button[aria-pressed="true"][data-sec=pitching]{color:var(--pit)}
+.adm>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}.adm>summary::-webkit-details-marker{display:none}.adm>summary::before{content:"▸";color:var(--muted);font-size:16px;width:14px}.adm[open]>summary::before{content:"▾"}.adm>summary h3{margin:0}.adm[open]>summary{margin-bottom:12px}
 .panel.accent{border-left:4px solid var(--red);background:linear-gradient(90deg,rgba(225,31,38,.10),transparent 60%),var(--card)}
 .chead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 14px;margin-bottom:6px}.chead h3{margin:0}
 .stot{margin-left:auto;font-size:16px;color:var(--muted);white-space:nowrap}.stot b{color:var(--ink);font:700 22px var(--font-head);margin:0 10px 0 2px}.stot b:last-child{margin-right:0}.stot i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;vertical-align:1px}
@@ -1016,6 +1017,8 @@ function drawTabs(){
   $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===cur||(!TABS.find(t=>t[0]===cur)&&b.dataset.t==="overview")));
 }
 const fmtJoined=iso=>{const d=new Date(iso);return `${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
+const ADM_OPEN={}; const ao=(k,d)=>(k in ADM_OPEN?ADM_OPEN[k]:d)?"open":"";
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.classList&&d.classList.contains("adm"))ADM_OPEN[d.dataset.k]=d.open},true);
 VIEWS.admin=()=>{
   const me=SESSION.user.id, rows=[...ADMIN_ROWS].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
   const btn=p=>p.id===me||p.is_admin?"":p.approved?`<button class="btn" data-act="revoke" data-id="${p.id}">Remove access</button>`
@@ -1028,10 +1031,10 @@ VIEWS.admin=()=>{
   const reqRow=r=>{const u=ADMIN_ROWS.find(x=>x.id===r.user_id),want=PLAYERS().find(x=>x.id===r.requested_player_id),cur=PLAYERS().find(x=>x.id===(u&&u.player_id)),h=ADMIN_ROWS.find(x=>x.player_id===r.requested_player_id&&x.id!==r.user_id);
     return `<li class="arow"><div class="who"><b>${esc(u?(u.display_name||u.email):"Unknown user")}</b><div class="muted small">wants <b>${esc(want?want.name:"a player")}</b> (now ${cur?esc(cur.name):"no player"})${h?` · already linked to ${esc(h.display_name||h.email)}`:""}</div>${r.note?`<div class="muted small">“${esc(r.note)}”</div>`:""}</div><div style="display:flex;gap:8px;flex:none"><button class="btn" data-act="req-no" data-id="${r.id}">Decline</button><button class="btn primary" data-act="req-yes" data-id="${r.id}">Approve</button></div></li>`};
   return `<h2>Admin</h2><p class="sub">Only admins see this tab. People log in, then wait here for approval.</p>
-  ${REQS.length?`<section class="panel" style="margin-bottom:16px"><h3 class="ph">Player change requests (${REQS.length})</h3><ul class="alist">${REQS.map(reqRow).join("")}</ul></section>`:""}
-  <section class="panel"><h3 class="ph">Waiting for approval (${pend.length})</h3>${pend.length?`<ul class="alist">${pend.map(row).join("")}</ul>`:'<p class="muted" style="margin:0">Nobody is waiting.</p>'}</section>
-  <section class="panel" style="margin-top:16px"><h3 class="ph">Approved (${ok.length})</h3><ul class="alist">${ok.map(row).join("")}</ul></section>
-  ${gone.length?`<section class="panel" style="margin-top:16px"><h3 class="ph">Removed (${gone.length})</h3><ul class="alist">${gone.map(row).join("")}</ul></section>`:""}
+  ${REQS.length?`<details class="panel adm" data-k="reqs" style="margin-bottom:16px" ${ao("reqs",true)}><summary><h3 class="ph">Player change requests (${REQS.length})</h3></summary><ul class="alist">${REQS.map(reqRow).join("")}</ul></details>`:""}
+  <details class="panel adm" data-k="pend" ${ao("pend",true)}><summary><h3 class="ph">Waiting for approval (${pend.length})</h3></summary>${pend.length?`<ul class="alist">${pend.map(row).join("")}</ul>`:'<p class="muted" style="margin:0">Nobody is waiting.</p>'}</details>
+  <details class="panel adm" data-k="ok" style="margin-top:16px" ${ao("ok",false)}><summary><h3 class="ph">Approved (${ok.length})</h3></summary><ul class="alist">${ok.map(row).join("")}</ul></details>
+  ${gone.length?`<details class="panel adm" data-k="gone" style="margin-top:16px" ${ao("gone",false)}><summary><h3 class="ph">Removed (${gone.length})</h3></summary><ul class="alist">${gone.map(row).join("")}</ul></details>`:""}
   <p style="margin-top:14px"><button class="btn" data-act="adminrefresh">Refresh list</button></p>`;
 };
 async function adminRpc(fn,args,okMsg){
