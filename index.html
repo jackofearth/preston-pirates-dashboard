@@ -166,7 +166,14 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .leader li.top .v{color:var(--red-ink)}
 .leader li.top .nm{font-weight:600}
 .leader li.more{display:none}
+.leader li.cut{display:block;border-top:1px dashed var(--faint);margin-top:6px;padding:10px 0 4px;color:var(--muted);font-size:15px}
+.leader li.cut.more{display:none}
+.leader li.nq .rk{color:var(--faint)}
+.leader li.nq .nm{color:var(--muted)}
+.leader li.nq .v{color:var(--muted);font-weight:500}
+.leader .minnote{margin:10px 0 0;color:var(--muted);font-size:14px}
 .leader.open li.more{display:grid}
+.leader.open li.cut.more{display:block}
 .linkbtn{background:none;border:0;color:var(--muted);padding:8px 0 0;cursor:pointer;font-size:16px;text-decoration:underline;text-underline-offset:3px}
 .linkbtn:hover{color:var(--ink)}
 
@@ -509,7 +516,8 @@ const gameLabel=g=>{
 };
 
 /* ---------- leaders ---------- */
-const kbb=p=>{const s=p.pitching.SO||0,b=p.pitching.BB||0;return b>0?s/b:(s>0?Infinity:null)};
+/* no walks yet: count it as one walk, so 8 K and 0 BB ranks as 8.0, above 8 K and 1 BB on the tie-break */
+const kbb=p=>{const s=p.pitching.SO||0,b=p.pitching.BB||0;return b>0?s/b:(s>0?s:null)};
 const LEADERS={
   bat:[
     {k:"AVG",title:"Batting average",val:p=>p.batting.AVG,fmt:v=>fmt("AVG",v),dir:-1,ctx:p=>`${p.batting.H}-for-${p.batting.AB}`},
@@ -519,20 +527,41 @@ const LEADERS={
     {k:"FIP",title:"FIP",val:p=>p.pitching.FIP,fmt:v=>fmt("FIP",v),dir:1,ctx:p=>`${fmt("IP",p.pitching.IP)} IP`},
     {k:"S%",title:"Strike %",val:p=>p.pitching["S%"],fmt:v=>fmt("S%",v)+"%",dir:-1,ctx:p=>`${p.pitching["#P"]} pitches`},
     {k:"FPS%",title:"First-pitch strike %",val:p=>p.pitching["FPS%"],fmt:v=>fmt("FPS%",v)+"%",dir:-1,ctx:p=>`${p.pitching.BF} batters faced`},
-    {k:"K/BB",title:"Strikeouts per walk",val:kbb,fmt:v=>v===Infinity?"∞":fmt("K/BB",v),dir:-1,ctx:p=>`${p.pitching.SO} K, ${p.pitching.BB} BB`},
+    {k:"K/BB",title:"Strikeouts per walk",val:kbb,fmt:v=>fmt("K/BB",v),dir:-1,tb:p=>p.pitching.BB||0,ctx:p=>`${p.pitching.SO} K, ${p.pitching.BB} BB`},
   ]
 };
 function rank(list,def){
   const rows=list.map(p=>({p,v:def.val(p)})).filter(r=>r.v!==null&&r.v!==undefined);
-  rows.sort((a,b)=>def.dir*((a.v===Infinity?1e9:a.v)-(b.v===Infinity?1e9:b.v))||a.p.name.localeCompare(b.p.name));
+  rows.sort((a,b)=>def.dir*(a.v-b.v)||(def.tb?def.tb(a.p)-def.tb(b.p):0)||a.p.name.localeCompare(b.p.name));
   let pos=0,prev;
   rows.forEach((r,i)=>{if(i===0||r.v!==prev){pos=i+1;prev=r.v}r.rank=pos});
   return rows;
 }
-function leaderCard(def,list,limit=5,cls=""){
-  const rows=rank(list,def);
-  const li=rows.map((r,i)=>`<li class="${r.rank===1?"top":""} ${i>=limit?"more":""}"><span class="rk num">${r.rank}</span><span class="nm">${esc(r.p.name)}<small>${esc(def.ctx(r.p))}</small></span><span class="v num">${def.fmt(r.v)}</span></li>`).join("");
-  return `<section class="panel leader" data-leader><h3 class="${cls}">${esc(def.title)}</h3><ol>${li}</ol>${rows.length>limit?`<button class="linkbtn" data-more>Show all ${rows.length}</button>`:""}</section>`;
+/* A player is ranked once he has enough chances: 1.5 plate appearances per team game (batting), 2 batters faced per team game (pitching).
+   Everyone else is listed under a dashed line ("More data needed"), unranked, in order of their stat. */
+const teamGames=()=>(STATS.games||[]).length;
+const MINS={
+  bat:{per:1.5,get:p=>p.batting.PA||0,noun:"trips to the plate"},
+  pit:{per:2,get:p=>p.pitching.BF||0,noun:"batters faced"}
+};
+const minNeed=m=>Math.ceil(m.per*teamGames());
+function leaderCard(def,list,limit=5,cls="",min){
+  const need=min?minNeed(min):0;
+    const q=min?list.filter(p=>min.get(p)>=need):list;
+  const n=min?list.filter(p=>min.get(p)<need):[];
+  const qr=rank(q,def);
+  const items=qr.map(r=>({r,nq:false}));
+  if(n.length)items.push({cut:true});
+  rank(n,def).forEach(r=>items.push({r,nq:true}));
+  const li=items.map((it,i)=>{
+    const more=i>=limit?" more":"";
+    if(it.cut)return `<li class="cut${more}">More data needed</li>`;
+    const {r}=it, sub=def.ctx(r.p);
+    return `<li class="${it.nq?"nq":(r.rank===1?"top":"")}${more}" data-p><span class="rk num">${it.nq?"–":r.rank}</span><span class="nm">${esc(r.p.name)}<small>${esc(sub)}</small></span><span class="v num">${def.fmt(r.v)}</span></li>`;
+  }).join("");
+  const total=items.filter(i=>!i.cut).length;
+  const note=min?`<p class="minnote">Players need ${need} ${min.noun} to be ranked (${min.per} a game).</p>`:"";
+  return `<section class="panel leader" data-leader><h3 class="${cls}">${esc(def.title)}</h3><ol>${li}</ol>${note}${items.length>limit?`<button class="linkbtn" data-more>Show all ${total}</button>`:""}</section>`;
 }
 
 /* ---------- views ---------- */
@@ -591,8 +620,8 @@ const overviewMain=()=>{
 
 const ld={mode:"leaders"};
 const leadersBody=()=>`
-  <h3 class="t-bat">Batting</h3><div class="grid g2" style="margin-bottom:22px">${LEADERS.bat.map(d=>leaderCard(d,battingPlayers(),5,"t-bat")).join("")}</div>
-  <h3 class="t-pit">Pitching</h3><div class="grid g2">${LEADERS.pit.map(d=>leaderCard(d,pitchers(),5,"t-pit")).join("")}</div>`;
+  <h3 class="t-bat">Batting</h3><div class="grid g2" style="margin-bottom:22px">${LEADERS.bat.map(d=>leaderCard(d,battingPlayers(),5,"t-bat",MINS.bat)).join("")}</div>
+  <h3 class="t-pit">Pitching</h3><div class="grid g2">${LEADERS.pit.map(d=>leaderCard(d,pitchers(),5,"t-pit",MINS.pit)).join("")}</div>`;
 
 /* ----- stats tables ----- */
 const KEYCOLS={
@@ -949,7 +978,7 @@ document.addEventListener("click",e=>{
   const ovb=e.target.closest("[data-ov]"); if(ovb){ov.mode=ovb.dataset.ov;render();return}
   const mtb=e.target.closest("[data-mt]"); if(mtb){ms.tab=mtb.dataset.mt;render();return}
   const tm=e.target.closest("[data-tm]"); if(tm){tr.mode=tm.dataset.tm;const y=scrollY;render();scrollTo(0,y);return}
-  const mo=e.target.closest("[data-more]"); if(mo){const c=mo.closest("[data-leader]");c.classList.toggle("open");mo.textContent=c.classList.contains("open")?"Show top 5":`Show all ${$$("li",c).length}`;return}
+  const mo=e.target.closest("[data-more]"); if(mo){const c=mo.closest("[data-leader]");c.classList.toggle("open");mo.textContent=c.classList.contains("open")?"Show top 5":`Show all ${$$("li[data-p]",c).length}`;return}
   const sec=e.target.closest("[data-sec]"); if(sec){tstate.sec=sec.dataset.sec;tstate.key=sec.dataset.sec==="batting"?"AVG":"FIP";tstate.dir=sec.dataset.sec==="batting"?-1:1;rerenderStats();return}
   const lm=e.target.closest("[data-ld]"); if(lm){ld.mode=lm.dataset.ld;const y=scrollY;rerenderStats();scrollTo(0,y);return}
   const al=e.target.closest("[data-all]"); if(al){tstate.all=al.dataset.all==="1";rerenderStats();return}

@@ -26,6 +26,7 @@ The scraper reads the match list GameDay embeds in the page (`var matches = [...
 - **Forecast** on the next-game card comes straight from the browser to [Open-Meteo](https://open-meteo.com/) (free, no key, about 16 days ahead). It uses the venue coordinates from `data/venues.json`. Rain is the total from 12 hours before the start to halfway through a 2-hour game. If the request fails the forecast is simply hidden.
 - My stats opens with a Last game card: a short celebratory note for each player written by Claude after each CSV (table `player_game_notes`), with the basic stat line underneath.
 - Last game shows that game's team AVG, QAB%, FIP and S% from its `gameN.csv`.
+- Leaders only ranks players with enough data (`MINS` in `index.html`): 1.5 plate appearances per team game for batting, 2 batters faced per team game for pitching, where team games = games with stats. Others sit under a dashed "More data needed" line, unranked, ordered by their stat. K/BB counts no walks as one walk (no ∞).
 
 ## Publishing
 
