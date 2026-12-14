@@ -146,6 +146,16 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:15px;color:var(--ink)}
 .chip.w{border-color:#2f6b55;color:var(--good)} .chip.l{border-color:#7a2a30;color:var(--red-ink)} .chip.d{color:var(--muted)}
+.chip small{color:var(--muted);font-size:14px}
+.scout{margin-top:14px}
+.scout summary{list-style:none;cursor:pointer;display:inline-block;color:var(--muted);font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.scout summary::-webkit-details-marker{display:none}
+.scout summary:hover{color:var(--ink)}
+.scout summary .l,.scout[open] summary .m{display:none}
+.scout[open] summary .l{display:inline}
+.scout .body{margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
+.scout h4{margin:0 0 2px;font:700 24px/1.1 var(--font-head)}
+.scout .lab{color:var(--muted);font-size:15px;margin:14px 0 0}
 
 /* ---------- stat figures ---------- */
 .panel h3.ph{font-size:30px;line-height:1.1;margin-bottom:12px}
@@ -355,6 +365,23 @@ const ourResult=m=>{ // from our side
   const home=m.home===US(), us=home?m.home_score:m.away_score, them=home?m.away_score:m.home_score;
   return {us,them,res:us>them?"W":us<them?"L":"D",opp:home?m.away:m.home,home};
 };
+/* ---------- scouting: opponent facts from GameDay results only (forfeits and washouts are not games played) ---------- */
+const scoutGames=t=>GD.matches.filter(m=>(m.home===t||m.away===t)&&played(m)&&!m.forfeit_winner)
+  .sort((a,b)=>a.date.localeCompare(b.date)||a.round-b.round)
+  .map(m=>{const home=m.home===t,f=home?m.home_score:m.away_score,a=home?m.away_score:m.home_score;return {round:m.round,opp:home?m.away:m.home,f,a,home,res:f>a?"W":f<a?"L":"D"}});
+const wlRec=g=>{const w=g.filter(x=>x.res==="W").length,l=g.filter(x=>x.res==="L").length,d=g.length-w-l;return `${w}–${l}${d?`–${d}`:""}`};
+function scoutHtml(opp){
+  const G=scoutGames(opp); if(!G.length)return "";
+  const chips=G.slice(-5).reverse().map(g=>`<span class="chip ${g.res.toLowerCase()}">${g.res} ${g.f}–${g.a} <small>${g.home?"vs":"at"} ${esc(g.opp)}</small></span>`).join("");
+  const ha=[["Home",G.filter(g=>g.home)],["Away",G.filter(g=>!g.home)]].filter(x=>x[1].length).map(x=>{const w=x[1].filter(g=>g.res==="W").length,l=x[1].filter(g=>g.res==="L").length;return `<span class="chip ${w>l?"w":w<l?"l":""}">${x[0]} ${wlRec(x[1])}</span>`}).join("");
+  return `<details class="scout" data-k="scout"${SCOUT_OPEN?" open":""}><summary><span class="m">More</span><span class="l">Less</span></summary><div class="body"><h4>Scouting report</h4>
+    <p class="lab">Home and away</p><div class="chips" style="margin-top:6px">${ha}</div>
+    <p class="lab">Recent games, latest first</p><div class="chips" style="margin-top:6px">${chips}</div>
+</div></details>`;
+}
+let SCOUT_OPEN=false;
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.classList&&d.classList.contains("scout"))SCOUT_OPEN=d.open},true);
+
 // ---- weather for the next game (Open-Meteo: free, no key; forecasts reach about 16 days) ----
 const WX_CACHE={};
 const wxSky=c=>c===0?"Clear":c<=2?"Mostly sunny":c===3?"Overcast":c<=48?"Fog":c<=57?"Drizzle":c<=67?"Rain":c<=77?"Snow":c<=82?"Showers":c<=86?"Snow showers":"Thunderstorms";
@@ -585,9 +612,9 @@ const overviewMain=()=>{
       <p class="vs"><small>${home?"vs":"at"}</small>${esc(opp)}</p>
       <div class="chips">
         <span class="chip">${past.length?`Played this season: ${past.map(m=>{const x=ourResult(m);return `${x.res} ${x.us}–${x.them}`}).join(", ")}`:"First meeting this season"}</span>
-        ${lr?`<span class="chip">${ord(lr.pos)} on the ladder${GD.ladderHeld?` after R${GD.ladderHeld}`:""} · ${lr.w}W ${lr.l}L${lr.d?` ${lr.d}D`:""}</span>`:""}
+        ${lr?`<span class="chip ${us&&us.pos?(lr.pos<us.pos?"w":lr.pos>us.pos?"l":""):""}">${ord(lr.pos)} on the ladder${GD.ladderHeld?` after R${GD.ladderHeld}`:""} · ${lr.w}W ${lr.l}L${lr.d?` ${lr.d}D`:""}</span>`:""}
         ${lr&&lr.p?`<span class="chip">Scores ${(lr.for/lr.p).toFixed(1)}, allows ${(lr.against/lr.p).toFixed(1)} a game</span>`:""}
-      </div></section>`;
+      </div>${scoutHtml(opp)}</section>`;
   }else nextHtml=`<section class="panel next"><h3>Season complete</h3><p class="muted">No upcoming games on GameDay.</p></section>`;
   const lastRes=last?(()=>{const x=ourResult(last);return `<div class="num" style="font:700 34px/1 var(--font-head)"><span style="color:${x.res==="W"?"var(--good)":"var(--red-ink)"}">${x.res}</span> ${x.us}–${x.them}</div>
      <p class="muted" style="margin:6px 0 0">${x.home?"vs":"at"} ${esc(x.opp)} · ${dLabel(last.date)}${gcNote(last)?" · "+gcNote(last):""}</p>
