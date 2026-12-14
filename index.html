@@ -148,11 +148,12 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .chip.w{border-color:#2f6b55;color:var(--good)} .chip.l{border-color:#7a2a30;color:var(--red-ink)} .chip.d{color:var(--muted)}
 .chip small{color:var(--muted);font-size:14px}
 .scout{margin-top:14px}
-.scout summary{list-style:none;cursor:pointer;display:inline-block;color:var(--muted);font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.scout summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;font-weight:600;padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);user-select:none}
 .scout summary::-webkit-details-marker{display:none}
-.scout summary:hover{color:var(--ink)}
-.scout summary .l,.scout[open] summary .m{display:none}
-.scout[open] summary .l{display:inline}
+.scout summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+.scout[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.scout summary:hover{background:rgba(255,255,255,.09)}
+.scout summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .scout .body{margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
 .scout h4{margin:0 0 2px;font:700 24px/1.1 var(--font-head)}
 .scout .lab{color:var(--muted);font-size:15px;margin:14px 0 0}
@@ -381,7 +382,7 @@ function scoutHtml(opp){
   const sn=APPROVED?SCOUT[opp]:null;
   const item=t=>`<li>${esc(t)}</li>`;
   const wrote=sn?`<p class="lab big">Our games against them</p>${sn.summary?`<p class="sum">${esc(sn.summary)}</p>`:""}${(sn.sections||[]).map(x=>`<p class="sub">${esc(x.title)}</p><ul>${(x.items||[]).map(item).join("")}</ul>`).join("")}`:"";
-  return `<details class="scout" data-k="scout"${SCOUT_OPEN?" open":""}><summary><span class="m">Scouting report</span><span class="l">Less</span></summary><div class="body"><h4>Scouting report</h4>
+  return `<details class="scout" data-k="scout"${SCOUT_OPEN?" open":""}><summary>Scouting report</summary><div class="body"><h4>Scouting report</h4>
     <p class="lab">Home and away</p><div class="chips" style="margin-top:6px">${ha}</div>
     <p class="lab">Recent games, latest first</p><div class="chips" style="margin-top:6px">${chips}</div>${wrote}</div></details>`;
 }
