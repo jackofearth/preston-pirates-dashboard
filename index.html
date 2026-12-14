@@ -156,6 +156,10 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .scout .body{margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
 .scout h4{margin:0 0 2px;font:700 24px/1.1 var(--font-head)}
 .scout .lab{color:var(--muted);font-size:15px;margin:14px 0 0}
+.scout .sum{margin:6px 0 0}
+.scout .lab.big{color:var(--ink);font-size:24px;font-weight:700;line-height:1.15;margin:22px 0 0}
+.scout .sub{color:var(--ink);font-size:19px;font-weight:700;margin:16px 0 0}
+.scout ul{margin:6px 0 0;padding-left:20px}.scout li{margin:4px 0}
 
 /* ---------- stat figures ---------- */
 .panel h3.ph{font-size:30px;line-height:1.1;margin-bottom:12px}
@@ -374,12 +378,14 @@ function scoutHtml(opp){
   const G=scoutGames(opp); if(!G.length)return "";
   const chips=G.slice(-5).reverse().map(g=>`<span class="chip ${g.res.toLowerCase()}">${g.res} ${g.f}–${g.a} <small>${g.home?"vs":"at"} ${esc(g.opp)}</small></span>`).join("");
   const ha=[["Home",G.filter(g=>g.home)],["Away",G.filter(g=>!g.home)]].filter(x=>x[1].length).map(x=>{const w=x[1].filter(g=>g.res==="W").length,l=x[1].filter(g=>g.res==="L").length;return `<span class="chip ${w>l?"w":w<l?"l":""}">${x[0]} ${wlRec(x[1])}</span>`}).join("");
-  return `<details class="scout" data-k="scout"${SCOUT_OPEN?" open":""}><summary><span class="m">More</span><span class="l">Less</span></summary><div class="body"><h4>Scouting report</h4>
+  const sn=APPROVED?SCOUT[opp]:null;
+  const item=t=>`<li>${esc(t)}</li>`;
+  const wrote=sn?`<p class="lab big">Our games against them</p>${sn.summary?`<p class="sum">${esc(sn.summary)}</p>`:""}${(sn.sections||[]).map(x=>`<p class="sub">${esc(x.title)}</p><ul>${(x.items||[]).map(item).join("")}</ul>`).join("")}`:"";
+  return `<details class="scout" data-k="scout"${SCOUT_OPEN?" open":""}><summary><span class="m">Scouting report</span><span class="l">Less</span></summary><div class="body"><h4>Scouting report</h4>
     <p class="lab">Home and away</p><div class="chips" style="margin-top:6px">${ha}</div>
-    <p class="lab">Recent games, latest first</p><div class="chips" style="margin-top:6px">${chips}</div>
-</div></details>`;
+    <p class="lab">Recent games, latest first</p><div class="chips" style="margin-top:6px">${chips}</div>${wrote}</div></details>`;
 }
-let SCOUT_OPEN=false;
+let SCOUT_OPEN=false, SCOUT={};
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.classList&&d.classList.contains("scout"))SCOUT_OPEN=d.open},true);
 
 // ---- weather for the next game (Open-Meteo: free, no key; forecasts reach about 16 days) ----
@@ -1060,6 +1066,7 @@ async function loadData(){
     const [players,season,games,totals,config]=res.map(r=>r.data);
     STATS=buildFullStats(O,{players,season,games,totals,config});
     NOTES={}; try{const nr=await SB.from("player_game_notes").select("player_id,game_no,summary,bullets");(nr.data||[]).forEach(n=>{NOTES[n.player_id+":"+n.game_no]=n})}catch(_){}
+    SCOUT={}; try{const sr=await SB.from("scouting_notes").select("opponent,summary,sections");(sr.data||[]).forEach(n=>{SCOUT[n.opponent]=n})}catch(_){}
     try{await loadClaimed();const rq=await SB.from("player_change_requests").select("id,requested_player_id,status,created_at,decided_at").eq("user_id",SESSION.user.id).order("created_at",{ascending:false}).limit(1);MY_REQ=rq.data&&rq.data[0]||null}catch(_){}
   }else STATS=O.stats;
   if(APPROVED&&PROFILE&&PROFILE.is_admin){await loadAdmin();TABS.push(["admin","Admin"])}
