@@ -128,8 +128,10 @@ h3{font:600 22px/1.2 var(--font-head);margin:0 0 8px;letter-spacing:.02em}
 .next .where{font-size:21px;line-height:1.25}
 .divide{border:0;border-top:1px solid var(--line);margin:14px 0 12px}
 .next .vs{font:700 clamp(30px,7vw,46px)/1 var(--font-head);margin:0 0 8px}
-.tl{width:1.2em;height:1.2em;object-fit:contain;vertical-align:-.22em;margin-right:.4em;border-radius:.2em;background:#fff;padding:1px;flex:none}
-.next .vs .tl{width:1em;height:1em;vertical-align:-.1em;margin-right:.22em;border-radius:.16em}
+.tl{width:1.2em;height:1.2em;object-fit:contain;vertical-align:-.22em;margin-right:.4em;flex:none}
+.tl.lg{width:2.3em;height:2.3em;vertical-align:-.8em;margin-right:.5em}
+h3 .tl.lg{margin-right:0}
+.next .vs .tl{width:1em;height:1em;vertical-align:-.1em;margin-right:.22em}
 .match .h .tl{margin:0 0 0 .4em}
 .next .vs small{font:500 23px var(--font-head);color:var(--muted);margin-right:6px}
 .next a{color:var(--ink)}
@@ -342,7 +344,7 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const short=t=>String(t).replace("South East","SE");
 /* team logos: GameDay's own crests saved in assets/teams (96px). Map by GameDay team name; teams not listed just show no logo. */
 const TLOGO={"Greensborough":"greensborough","South East Warriors":"south-east-warriors","Waverley Black":"waverley-black","Preston":"preston","Waverley Red":"waverley-red","Malvern Red":"malvern-red","Malvern Blue":"malvern-blue","Diamond Creek":"diamond-creek","Diamond Creek S5":"diamond-creek-s5"};
-const tlogo=t=>TLOGO[t]?`<img class="tl" src="assets/teams/${TLOGO[t]}.png" alt="" width="96" height="96" loading="lazy" onerror="this.remove()">`:"";
+const tlogo=(t,c="")=>TLOGO[t]?`<img class="tl ${c}" src="assets/teams/${TLOGO[t]}.png" alt="" width="96" height="96" loading="lazy" onerror="this.remove()">`:"";
 const ord=n=>{const v=n%100;return n+(["th","st","nd","rd"][(v-20)%10]||["th","st","nd","rd"][v]||"th")};
 const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const parseD=iso=>{const[y,m,d]=iso.split("-").map(Number);return new Date(y,m-1,d)};
@@ -630,7 +632,7 @@ const overviewMain=()=>{
       </div>${scoutHtml(opp)}</section>`;
   }else nextHtml=`<section class="panel next"><h3>Season complete</h3><p class="muted">No upcoming games on GameDay.</p></section>`;
   const lastRes=last?(()=>{const x=ourResult(last);return `<div class="num" style="font:700 34px/1 var(--font-head)"><span style="color:${x.res==="W"?"var(--good)":"var(--red-ink)"}">${x.res}</span> ${x.us}–${x.them}</div>
-     <p class="muted" style="margin:6px 0 0">${x.home?"vs":"at"} ${tlogo(x.opp)}${esc(x.opp)} · ${dLabel(last.date)}${gcNote(last)?" · "+gcNote(last):""}</p>
+     <p class="muted" style="margin:6px 0 0">${x.home?"vs":"at"} ${tlogo(x.opp,"lg")}${esc(x.opp)} · <span style="white-space:nowrap">${dLabel(last.date)}</span>${gcNote(last)?" · "+gcNote(last):""}</p>
      ${(g=>g?`<div class="figs five" style="margin-top:16px">
       <div class="fig" aria-hidden="true" style="visibility:hidden"><b class="num">–</b><span>&nbsp;</span></div>
       <div class="fig"><b class="num">${fmt("AVG",g.totals.batting.AVG)}</b><span class="t-bat">team AVG</span></div>
@@ -877,7 +879,7 @@ const teamLastGame=()=>{const now=Date.now();const l=ourMatches().filter(m=>m.st
 function lastLines(rows,me){
   const m=teamLastGame(); if(!m)return "";
   const oppFull=m.home===US()?m.away:m.home, opp=short(oppFull);
-  const head=`<h3 style="font-size:24px;margin-bottom:10px">Last game <span class="muted" style="font-weight:500;font-size:17px">vs. ${tlogo(oppFull)}${esc(opp)}</span></h3>`;
+  const head=`<h3 style="font-size:24px;margin-bottom:10px">Last game <span class="muted" style="font-weight:500;font-size:17px;display:inline-flex;align-items:center;gap:8px;vertical-align:middle">vs. ${tlogo(oppFull,"lg")}<span>${esc(opp)}</span></span></h3>`;
   const wrap=inner=>`<section class="panel accent" style="margin-bottom:14px;padding:20px 22px">${head}${inner}</section>`;
   const msg=t=>wrap(`<p class="muted" style="margin:0;font-size:18px">${t}</p>`);
   if(!STATS.games.some(g=>g.game===m.round))return msg("Stats for this game are coming soon.");
@@ -898,7 +900,7 @@ function myLog(sec,name,rows){
   const play=x=>x.r&&(sec==="batting"?(x.r.batting.PA||0)>0:(x.r.pitching.BF||0)>0);
   const data=rows.filter(play); if(!data.length)return "";
   const tot=STATS.season.players.find(p=>p.name===name)[sec];
-  const label=x=>{const res=x.m&&played(x.m)?ourResult(x.m):null;return `${x.m?tlogo(ourResult(x.m).opp):""}${esc(gameLabel(x.g))}${res?`<span class="rs">${res.res} ${res.us}–${res.them}</span>`:""}`};
+  const label=x=>{const res=x.m&&played(x.m)?ourResult(x.m):null;return `${esc(gameLabel(x.g))}${res?`<span class="rs">${res.res} ${res.us}–${res.them}</span>`:""}`};
   return `<h3 class="${sec==="batting"?"t-bat":"t-pit"}" style="margin-top:22px">${sec==="batting"?"Batting":"Pitching"} game log</h3><div class="tablewrap" style="max-height:none"><table class="glog"><thead><tr><th>Game</th>${cs.map(k=>`<th title="${esc(gl[k]||"")}">${esc(k)}</th>`).join("")}</tr></thead>
   <tbody>${data.map(x=>`<tr><td>${label(x)}</td>${cs.map(k=>`<td class="num">${fmt(k,x.r[sec][k])}</td>`).join("")}</tr>`).join("")}</tbody>
   <tfoot><tr><td>Season</td>${cs.map(k=>`<td class="num">${fmt(k,tot[k])}</td>`).join("")}</tr></tfoot></table></div>`;
