@@ -890,7 +890,7 @@ const teamLastGame=()=>{const now=Date.now();const l=ourMatches().filter(m=>m.st
 function lastLines(rows,me){
   const m=teamLastGame(); if(!m)return "";
   const oppFull=m.home===US()?m.away:m.home, opp=short(oppFull);
-  const head=`<h3 style="font-size:24px;margin-bottom:10px">Last game <span class="muted" style="font-weight:500;font-size:20px;display:flex;align-items:center;gap:12px;margin-top:8px">vs. ${tlogo(oppFull,"xl")}<span>${esc(opp)}</span></span></h3>`;
+  const head=`<div class="lg-top" style="margin-bottom:10px"><h3 class="ph" style="font-size:24px">Last game</h3><div class="lg-opp">${tlogo(oppFull,"xl")}<div class="muted"><div class="n">vs. ${esc(opp)}</div></div></div></div>`;
   const wrap=inner=>`<section class="panel accent" style="margin-bottom:14px;padding:20px 22px">${head}${inner}</section>`;
   const msg=t=>wrap(`<p class="muted" style="margin:0;font-size:18px">${t}</p>`);
   if(!STATS.games.some(g=>g.game===m.round))return msg("Stats for this game are coming soon.");
