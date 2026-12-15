@@ -899,13 +899,16 @@ function myLog(sec,name,rows){
 }
 let NOTES={};
 const ms={tab:"overview",on:false,layer:"Team"};
+let VIEW_AS=null;
+const viewPlayer=()=>PROFILE&&PROFILE.is_admin&&VIEW_AS!=null?PLAYERS().find(p=>p.id===VIEW_AS)||myPlayer():myPlayer();
+const viewAsHtml=()=>!(PROFILE&&PROFILE.is_admin)?"":`<div class="toolbar" style="justify-content:flex-end"><label style="display:inline-flex;align-items:center;gap:8px;font-size:17px">View as<select id="va-sel" aria-label="View another player's page"><option value="">${myPlayer()?"Me ("+esc(myPlayer().name)+")":"Nobody yet"}</option>${PLAYERS().slice().sort((a,b)=>a.name.localeCompare(b.name)).filter(q=>!myPlayer()||q.id!==myPlayer().id).map(q=>`<option value="${q.id}" ${q.id===VIEW_AS?"selected":""}>${esc(q.name)}</option>`).join("")}</select></label></div>`;
 VIEWS.mypage=()=>{
-  const me=myPlayer();
-  if(!me)return `<h2>My stats</h2><section class="panel"><p style="margin:0 0 12px">${PROFILE&&PROFILE.player_skipped?"You've said you're not a player.":"This page shows your own stats, so it needs to know which player you are."}</p><button class="btn primary" data-act="pl-pick">Pick my player</button></section>`;
+  const me=viewPlayer(), va=viewAsHtml();
+  if(!me)return `${va}<h2>My stats</h2><section class="panel"><p style="margin:0 0 12px">${PROFILE&&PROFILE.player_skipped?"You've said you're not a player.":"This page shows your own stats, so it needs to know which player you are."}</p><button class="btn primary" data-act="pl-pick">Pick my player</button></section>`;
   const rows=myRows(me.name), hasB=(me.batting.PA||0)>0, hasP=(me.pitching.BF||0)>0;
-  if(!hasB&&!hasP)return `<h2>My stats</h2><p class="muted">${esc(me.name)} has no recorded games yet.</p>`;
+  if(!hasB&&!hasP)return `${va}<h2>My stats</h2><p class="muted">${esc(me.name)} has no recorded games yet.</p>`;
   const tabs=[["overview","Overview"],["trends","Trends"],["log","Game log"]];
-  const head=`<div class="mypage-h"><h2>${esc(me.name)}</h2>${me.number?`<span class="muted">#${esc(me.number)}</span>`:""}</div>
+  const head=`${va}<div class="mypage-h"><h2>${esc(me.name)}</h2>${me.number?`<span class="muted">#${esc(me.number)}</span>`:""}</div>
   <div class="toolbar"><div class="seg" role="group" aria-label="My stats view">${tabs.map(([k,l])=>`<button data-mt="${k}" aria-pressed="${ms.tab===k}">${l}</button>`).join("")}</div></div>`;
   if(ms.tab==="log")return head+myLog("batting",me.name,rows)+myLog("pitching",me.name,rows);
   if(ms.tab==="trends"){
@@ -922,7 +925,7 @@ VIEWS.mypage=()=>{
   ${hasP?`<section class="panel" style="margin-bottom:14px"><h3 class="t-pit">Pitching</h3>${tilesHtml("pitching",me,PIT_TILES)}</section>`:""}`;
 };
 function drawMyPage(){
-  const me=myPlayer(); if(!me||!$("#main"))return; lastW=Math.round($("#main").clientWidth);
+  const me=viewPlayer(); if(!me||!$("#main"))return; lastW=Math.round($("#main").clientWidth);
   const layer=ms.on?ms.layer:null;
   if($("#m-avg")){batChart("#m-avg","AVG",me.name,true,layer);batChart("#m-obp","OBP",me.name,true,layer);batChart("#m-qab","QAB%",me.name,true,layer)}
   if($("#m-s")){pitchChart("#m-s","S%",PITCH_CHARTS["S%"],me.name,layer);pitchChart("#m-fps","FPS%",PITCH_CHARTS["FPS%"],me.name,layer);pitchChart("#m-fip","FIP",PITCH_CHARTS.FIP,me.name,layer)}
@@ -1020,6 +1023,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
   if(e.target.classList&&e.target.classList.contains("padm")){adminRpc("admin_set_player",{target:e.target.dataset.id,new_player:e.target.value?Number(e.target.value):null},"Player updated.")}
+  else if(e.target.id==="va-sel"){VIEW_AS=e.target.value?Number(e.target.value):null;ms.on=false;ms.layer="Team";render()}
   else if(e.target.id==="ms-on"){ms.on=e.target.checked;$("#ms-layer").disabled=!ms.on;drawMyPage()}
   else if(e.target.id==="ms-layer"){ms.layer=e.target.value;drawMyPage()}
   else if(e.target.id==="rs"){lr.round=Number(e.target.value);$("#res").innerHTML=resultsHtml()}
