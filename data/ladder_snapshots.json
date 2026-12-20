@@ -416,6 +416,110 @@
      "pct": "5.56"
     }
    ]
+  },
+  "12": {
+   "uploaded": "Sun 20-Dec-2026 19:16:28",
+   "ladder": [
+    {
+     "pos": 1,
+     "team": "Greensborough",
+     "p": 11,
+     "w": 11,
+     "l": 0,
+     "d": 0,
+     "for": 145,
+     "against": 29,
+     "pct": "100.00"
+    },
+    {
+     "pos": 2,
+     "team": "South East Warriors",
+     "p": 9,
+     "w": 7,
+     "l": 2,
+     "d": 0,
+     "for": 86,
+     "against": 28,
+     "pct": "77.78"
+    },
+    {
+     "pos": 3,
+     "team": "Waverley Black",
+     "p": 9,
+     "w": 6,
+     "l": 3,
+     "d": 0,
+     "for": 85,
+     "against": 78,
+     "pct": "66.67"
+    },
+    {
+     "pos": 4,
+     "team": "Waverley Red",
+     "p": 6,
+     "w": 4,
+     "l": 2,
+     "d": 0,
+     "for": 60,
+     "against": 41,
+     "pct": "66.67"
+    },
+    {
+     "pos": 5,
+     "team": "Preston",
+     "p": 11,
+     "w": 6,
+     "l": 4,
+     "d": 1,
+     "for": 109,
+     "against": 89,
+     "pct": "59.09"
+    },
+    {
+     "pos": 6,
+     "team": "Malvern Red",
+     "p": 8,
+     "w": 3,
+     "l": 4,
+     "d": 1,
+     "for": 53,
+     "against": 53,
+     "pct": "43.75"
+    },
+    {
+     "pos": 7,
+     "team": "Malvern Blue",
+     "p": 10,
+     "w": 2,
+     "l": 8,
+     "d": 0,
+     "for": 57,
+     "against": 107,
+     "pct": "20.00"
+    },
+    {
+     "pos": 8,
+     "team": "Diamond Creek",
+     "p": 10,
+     "w": 1,
+     "l": 8,
+     "d": 1,
+     "for": 64,
+     "against": 122,
+     "pct": "15.00"
+    },
+    {
+     "pos": 9,
+     "team": "Diamond Creek S5",
+     "p": 10,
+     "w": 0,
+     "l": 9,
+     "d": 1,
+     "for": 45,
+     "against": 139,
+     "pct": "5.00"
+    }
+   ]
   }
  }
 }
